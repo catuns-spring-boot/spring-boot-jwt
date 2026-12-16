@@ -22,7 +22,7 @@
         </license>
     </licenses>
     <properties>
-        <revision>1.0.4-SNAPSHOT</revision>
+        <!-- revision is set once for every module in .mvn/maven.config -->
         <git.url>https://github.com/catuns-spring-boot/spring-boot-jwt</git.url>
         <git.connection>scm:git:https://github.com/catuns-spring-boot/spring-boot-jwt</git.connection>
         <git.developerConnection>scm:git:ssh://git@github.com/catuns-spring-boot/spring-boot-jwt.git</git.developerConnection>
@@ -86,15 +86,6 @@
             </plugins>
         </pluginManagement>
         <plugins>
-            <plugin>
-                <groupId>org.sonatype.central</groupId>
-                <artifactId>central-publishing-maven-plugin</artifactId>
-                <version>0.12.0</version>
-                <extensions>true</extensions>
-                <configuration>
-                    <publishingServerId>central</publishingServerId>
-                </configuration>
-            </plugin>
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>flatten-maven-plugin</artifactId>
@@ -174,34 +165,23 @@
 
     <profiles>
         <profile>
-            <id>github</id>
-            <distributionManagement>
-                <repository>
-                    <id>jwt-starter</id>
-                    <name>Devin Catuns' Spring Boot Maven Packages</name>
-                    <url>https://maven.pkg.github.com/catuns-spring-boot/spring-boot-jwt</url>
-                </repository>
-            </distributionManagement>
-        </profile>
-        <profile>
-            <id>repolite</id>
-            <distributionManagement>
-                <repository>
-                    <id>repolite-releases</id>
-                    <name>Catuns RepoLite releases</name>
-                    <url>https://repolite.catuns.xyz/releases</url>
-                </repository>
-                <snapshotRepository>
-                    <id>repolite-snapshots</id>
-                    <name>Catuns RepoLite</name>
-                    <url>https://repolite.catuns.xyz/snapshots</url>
-                </snapshotRepository>
-            </distributionManagement>
-        </profile>
-        <profile>
             <id>release</id>
             <build>
                 <plugins>
+                    <!-- Maven Central is the only distribution: mvn deploy -P release -->
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>0.12.0</version>
+                        <extensions>true</extensions>
+                        <configuration>
+                            <publishingServerId>central</publishingServerId>
+                            <excludeArtifacts>
+                                <!-- Aggregator only: published POMs are flattened and do not reference it -->
+                                <artifact>spring-boot-jwt</artifact>
+                            </excludeArtifacts>
+                        </configuration>
+                    </plugin>
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-gpg-plugin</artifactId>
