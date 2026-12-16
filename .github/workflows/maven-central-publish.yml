@@ -30,6 +30,9 @@ jobs:
       - name: Build with Maven
         run: mvn -B --no-transfer-progress package --file pom.xml
 
+      - name: Verify published POMs
+        run: .github/scripts/verify-published-poms.sh
+
       - name: Publish to Maven Central
         run: mvn --no-transfer-progress --batch-mode deploy -P release
         env:
