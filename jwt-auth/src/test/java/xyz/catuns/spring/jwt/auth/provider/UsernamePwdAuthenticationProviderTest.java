@@ -1,6 +1,5 @@
 package xyz.catuns.spring.jwt.auth.provider;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
@@ -58,14 +57,12 @@ class UsernamePwdAuthenticationProviderTest {
                 .isInstanceOf(UsernameNotFoundException.class);
     }
 
-    @Disabled("Suspected bug: account status (enabled, locked, expired) is never checked")
     @Test
     void disabledUser_isRejected() {
         assertThatThrownBy(() -> provider.authenticate(login("disabled", "pwd")))
                 .isInstanceOf(DisabledException.class);
     }
 
-    @Disabled("Suspected bug: account status (enabled, locked, expired) is never checked")
     @Test
     void lockedUser_isRejected() {
         assertThatThrownBy(() -> provider.authenticate(login("locked", "pwd")))
