@@ -2,6 +2,7 @@ package xyz.catuns.spring.jwt.core.provider;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtBuilder;
+import io.jsonwebtoken.JwtParserBuilder;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import lombok.Setter;
@@ -90,7 +91,11 @@ public class SimpleTokenProvider<T> implements TokenProvider<T> {
     @Override
     public Claims getClaims(String token) {
         SecretKey secretKey = this.getSecretKey();
-        return Jwts.parser().verifyWith(secretKey)
+        JwtParserBuilder parser = Jwts.parser().verifyWith(secretKey);
+        if (this.issuer != null) {
+            parser.requireIssuer(this.issuer);
+        }
+        return parser
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();

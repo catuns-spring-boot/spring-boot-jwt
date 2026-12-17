@@ -75,7 +75,6 @@ class TokenValidationTest {
                 .isInstanceOf(TokenValidationException.class);
     }
 
-    @Disabled("Suspected bug: the configured issuer is written but never required on parse")
     @Test
     void tokenFromAnotherIssuer_isRejected() {
         String token = signed(SECRET, "issuer-b", Instant.now().plusSeconds(60));
