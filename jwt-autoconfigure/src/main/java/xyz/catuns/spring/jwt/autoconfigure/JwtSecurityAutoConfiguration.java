@@ -5,6 +5,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration;
+import xyz.catuns.spring.jwt.autoconfigure.annotation.JwtSecurityMarkerConfiguration;
 import org.springframework.boot.autoconfigure.condition.*;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -52,7 +55,8 @@ import java.util.List;
  * </p>
  */
 @Slf4j
-@AutoConfiguration
+@AutoConfiguration(after = JwtAutoConfiguration.class, before = SecurityAutoConfiguration.class)
+@ConditionalOnBean(JwtSecurityMarkerConfiguration.Marker.class)
 @EnableConfigurationProperties(JwtSecurityProperties.class)
 @ConditionalOnWebApplication
 @ConditionalOnClass(HttpSecurity.class)
@@ -92,7 +96,8 @@ public class JwtSecurityAutoConfiguration {
      * Default CORS configuration source
      */
     @Bean
-    @ConditionalOnMissingBean
+    // By name, as Spring Security looks it up: Spring MVC's HandlerMappingIntrospector is a CorsConfigurationSource too
+    @ConditionalOnMissingBean(name = "corsConfigurationSource")
     @ConditionalOnProperty(prefix = "jwt.security.cors", name = "enabled", havingValue = "true", matchIfMissing = true)
     public CorsConfigurationSource corsConfigurationSource(JwtSecurityProperties properties) {
         if (!properties.getCors().isEnabled()) {
@@ -176,7 +181,7 @@ public class JwtSecurityAutoConfiguration {
      * Default JWT Security Filter Chain
      */
     @Bean
-    @ConditionalOnMissingBean(name = "jwtSecurityFilterChain")
+    @ConditionalOnMissingBean(SecurityFilterChain.class)
     @ConditionalOnProperty(prefix = "jwt.security.filter", name = "enabled", havingValue = "true", matchIfMissing = true)
     public SecurityFilterChain jwtSecurityFilterChain(
             HttpSecurity http,

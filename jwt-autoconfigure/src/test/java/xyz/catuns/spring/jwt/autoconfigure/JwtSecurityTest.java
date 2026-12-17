@@ -5,6 +5,7 @@ import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.autoconfigure.http.HttpMessageConvertersAutoConfiguration;
 import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
 import org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration;
@@ -57,7 +58,8 @@ class JwtSecurityTest {
     static final AutoConfigurations RUNNER_CONFIGURATIONS = AutoConfigurations.of(
             JacksonAutoConfiguration.class, HttpMessageConvertersAutoConfiguration.class,
             WebMvcAutoConfiguration.class, SecurityAutoConfiguration.class,
-            JwtAutoConfiguration.class, JwtExceptionHandlers.class);
+            JwtAutoConfiguration.class, JwtExceptionHandlers.class,
+            JwtSecurityAutoConfiguration.class, JwtAuthenticationAutoConfiguration.class);
 
     static final String[] PROPERTIES = {"jwt.secret=" + SECRET, "jwt.security.public-paths=/public/**"};
 
@@ -264,7 +266,6 @@ class JwtSecurityTest {
         }
     }
 
-    @Disabled("Suspected bug: the JWT chain does not back off when the application defines its own SecurityFilterChain")
     @Test
     void appSecurityFilterChain_replacesJwtChain() {
         runner.withUserConfiguration(OwnChain.class)
@@ -272,6 +273,37 @@ class JwtSecurityTest {
                     assertThat(context).hasNotFailed().doesNotHaveBean("jwtSecurityFilterChain");
                     mockMvc(context).perform(get("/api/hello")).andExpect(status().isOk());
                 });
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @EnableAutoConfiguration
+    @EnableJwtSecurity
+    @Import(Endpoints.class)
+    static class BootApp {
+    }
+
+    /** Every auto-configuration from the imports files, ordered by Spring Boot, as in a real application. */
+    @Test
+    void fullAutoConfiguration_securesTheApplication() {
+        new WebApplicationContextRunner()
+                .withUserConfiguration(BootApp.class)
+                .withPropertyValues(PROPERTIES)
+                .run(context -> {
+                    assertThat(context).hasNotFailed().hasBean("jwtSecurityFilterChain");
+                    MockMvc mockMvc = mockMvc(context);
+                    mockMvc.perform(get("/api/hello")).andExpect(status().isUnauthorized());
+                    mockMvc.perform(get("/api/hello").header("Authorization", bearer(token("alice"))))
+                            .andExpect(status().isOk());
+                    mockMvc.perform(get("/public/hello")).andExpect(status().isOk());
+                });
+    }
+
+    @Test
+    void withoutEnableJwtSecurity_noJwtChain() {
+        RUNNER.withUserConfiguration(Endpoints.class)
+                .run(context -> assertThat(context).hasNotFailed()
+                        .doesNotHaveBean("jwtSecurityFilterChain")
+                        .doesNotHaveBean(JwtSecurityAutoConfiguration.class));
     }
 
     @Test

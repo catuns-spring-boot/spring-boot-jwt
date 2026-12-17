@@ -2,7 +2,6 @@ package xyz.catuns.spring.jwt.autoconfigure;
 
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.metamodel.EntityType;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration;
@@ -60,7 +59,6 @@ class JwtDomainTest {
                         .contains("AppUser", "AppRole", "PurchaseOrder"));
     }
 
-    @Disabled("Suspected bug: @ConditionalOnBean(UserEntityRepository) is evaluated before the repositories are registered")
     @Test
     void enableJwtDomain_createsUserEntityServiceAndProvider() {
         runner.withUserConfiguration(DomainApp.class).run(context -> {
