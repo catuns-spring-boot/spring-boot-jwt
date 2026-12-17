@@ -2,7 +2,6 @@ package xyz.catuns.spring.jwt.auth;
 
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -46,7 +45,6 @@ class AuthTokenProviderTest {
         assertThat(restored.getAuthorities()).isEmpty();
     }
 
-    @Disabled("Suspected bug: String.valueOf(null) is \"null\", so a token without a subject authenticates as user \"null\"")
     @Test
     void tokenWithoutSubject_isRejected() {
         String token = Jwts.builder()
@@ -59,7 +57,6 @@ class AuthTokenProviderTest {
         assertThatThrownBy(() -> provider.validate(token)).isInstanceOf(TokenValidationException.class);
     }
 
-    @Disabled("Suspected bug: a token without an authorities claim gets the authority \"null\"")
     @Test
     void tokenWithoutAuthoritiesClaim_hasNoAuthorities() {
         String token = Jwts.builder()
