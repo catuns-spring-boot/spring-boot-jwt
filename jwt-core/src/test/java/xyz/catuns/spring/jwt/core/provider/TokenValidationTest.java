@@ -83,7 +83,6 @@ class TokenValidationTest {
                 .isInstanceOf(TokenValidationException.class);
     }
 
-    @Disabled("Suspected bug: isExpired parses the token, and parsing an expired token throws")
     @Test
     void isExpired_returnsTrueForExpiredToken() {
         String token = signed(SECRET, "issuer-a", Instant.now().minusSeconds(60));
