@@ -150,6 +150,7 @@ public class JwtSecurityAutoConfiguration {
                 .generatorTokenHeader(properties.getGeneration().getHeaderName())
                 .generatorTokenPrefix(properties.getGeneration().getTokenPrefix())
                 .generatorExpirationHeader(properties.getGeneration().getExpirationHeaderName())
+                .generatorPaths(properties.getGeneration().getPaths())
                 .exceptionResolver(resolver);
     }
 

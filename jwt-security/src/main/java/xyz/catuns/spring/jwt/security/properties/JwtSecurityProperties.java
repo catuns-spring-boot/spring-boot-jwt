@@ -140,5 +140,10 @@ public class JwtSecurityProperties {
          * Header name for token expiration
          */
         private String expirationHeaderName = TOKEN_EXPIRATION_KEY;
+
+        /**
+         * Path patterns of authenticated requests that get a new token in the response
+         */
+        private String[] paths = {"/login", "/auth/**"};
     }
 }

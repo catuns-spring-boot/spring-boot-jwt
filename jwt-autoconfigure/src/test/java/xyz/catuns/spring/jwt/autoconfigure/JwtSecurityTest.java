@@ -77,7 +77,7 @@ class JwtSecurityTest {
 
     @RestController
     static class Endpoints {
-        @GetMapping({"/api/hello", "/public/hello", "/authors", "/auth/me"})
+        @GetMapping({"/api/hello", "/public/hello", "/authors", "/auth/me", "/token"})
         String hello(Authentication authentication) {
             return authentication == null ? "anonymous" : authentication.getName();
         }
@@ -191,13 +191,25 @@ class JwtSecurityTest {
                 .andExpect(header().exists("x-token-expiration")));
     }
 
-    @Disabled("Suspected bug: the default generator matches any URI containing \"/auth\", such as /authors")
     @Test
     void generator_doesNotIssueTokenOnOtherPaths() {
         runner.run(context -> mockMvc(context)
                 .perform(get("/authors").header("Authorization", bearer(token("alice"))))
                 .andExpect(status().isOk())
                 .andExpect(header().doesNotExist("x-token-expiration")));
+    }
+
+    @Test
+    void generatorPaths_areConfigurable() {
+        runner.withPropertyValues("jwt.security.generation.paths=/token")
+                .run(context -> {
+                    MockMvc mockMvc = mockMvc(context);
+                    String bearer = bearer(token("alice"));
+                    mockMvc.perform(get("/token").header("Authorization", bearer))
+                            .andExpect(header().exists("x-token-expiration"));
+                    mockMvc.perform(get("/auth/me").header("Authorization", bearer))
+                            .andExpect(header().doesNotExist("x-token-expiration"));
+                });
     }
 
     @Test
