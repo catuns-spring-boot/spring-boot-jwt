@@ -29,6 +29,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.WebApplicationContext;
 import xyz.catuns.spring.jwt.auth.AuthTokenProvider;
+import xyz.catuns.spring.jwt.autoconfigure.properties.JwtSecurityProperties;
 import xyz.catuns.spring.jwt.autoconfigure.annotation.EnableJwtSecurity;
 import xyz.catuns.spring.jwt.autoconfigure.exception.JwtExceptionHandlers;
 
@@ -324,6 +325,30 @@ class JwtSecurityTest {
                 .run(context -> assertThat(context).hasNotFailed()
                         .doesNotHaveBean("jwtSecurityFilterChain")
                         .doesNotHaveBean(AuthTokenProvider.class));
+    }
+
+    @Test
+    void securityProperties_defaults() {
+        runner.run(context -> {
+            JwtSecurityProperties properties = context.getBean(JwtSecurityProperties.class);
+            assertThat(properties.validation().headerName()).isEqualTo("Authorization");
+            assertThat(properties.validation().tokenPrefix()).isEqualTo("Bearer ");
+            assertThat(properties.generation().tokenPrefix()).isEqualTo("Bearer ");
+            assertThat(properties.generation().expirationHeaderName()).isEqualTo("x-token-expiration");
+            assertThat(properties.generation().paths()).containsExactly("/login", "/auth/**");
+            assertThat(properties.cors().allowedOrigins()).isEmpty();
+            assertThat(properties.cors().allowedMethods()).contains("GET", "OPTIONS");
+            assertThat(properties.filter().order()).isEqualTo(JwtSecurityProperties.DEFAULT_FILTER_ORDER);
+            assertThat(properties.exception().includeMessage()).isTrue();
+            assertThat(properties.exception().includeStackTrace()).isFalse();
+        });
+    }
+
+    @Test
+    void negativeCorsMaxAge_failsAtStartupNamingTheProperty() {
+        runner.withPropertyValues("jwt.security.cors.max-age=-1")
+                .run(context -> assertThat(context).getFailure()
+                        .hasStackTraceContaining("jwt.security.cors.max-age must not be negative"));
     }
 
     @Test

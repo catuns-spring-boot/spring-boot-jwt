@@ -8,7 +8,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
-import xyz.catuns.spring.jwt.security.properties.JwtSecurityProperties;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -18,16 +17,15 @@ import java.util.Map;
 public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
     private final ObjectMapper objectMapper;
-    private final JwtSecurityProperties properties;
+    private final ErrorResponseSettings settings;
 
-    public JwtAuthenticationEntryPoint(ObjectMapper objectMapper, JwtSecurityProperties properties) {
+    public JwtAuthenticationEntryPoint(ObjectMapper objectMapper, ErrorResponseSettings settings) {
         this.objectMapper = objectMapper;
-        this.properties = properties;
+        this.settings = settings;
     }
 
     public JwtAuthenticationEntryPoint(ObjectMapper objectMapper) {
-        this.objectMapper = objectMapper;
-        this.properties = null;  // Use defaults
+        this(objectMapper, ErrorResponseSettings.DEFAULTS);
     }
 
     @Override
@@ -53,9 +51,9 @@ public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
         errorDetails.put("status", HttpStatus.UNAUTHORIZED.value());
         errorDetails.put("error", "Unauthorized");
 
-        boolean includeMessage = properties == null || properties.getException().isIncludeMessage();
-        boolean includePath = properties == null || properties.getException().isIncludePath();
-        boolean includeTrace = properties != null && properties.getException().isIncludeStackTrace();
+        boolean includeMessage = settings.includeMessage();
+        boolean includePath = settings.includePath();
+        boolean includeTrace = settings.includeStackTrace();
 
         if (includeMessage) {
             errorDetails.put("message", authException.getMessage());

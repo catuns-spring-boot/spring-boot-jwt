@@ -5,7 +5,7 @@ import tools.jackson.databind.json.JsonMapper;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
-import xyz.catuns.spring.jwt.security.properties.JwtSecurityProperties;
+import xyz.catuns.spring.jwt.security.exception.handler.ErrorResponseSettings;
 import xyz.catuns.spring.jwt.security.exception.handler.JwtAccessDeniedHandler;
 import xyz.catuns.spring.jwt.security.exception.handler.JwtAuthenticationEntryPoint;
 
@@ -13,7 +13,7 @@ public class JwtExceptionHandlingConfigurer {
     private AuthenticationEntryPoint authenticationEntryPoint;
     private AccessDeniedHandler accessDeniedHandler;
     private ObjectMapper objectMapper;
-    private JwtSecurityProperties properties;
+    private ErrorResponseSettings settings = ErrorResponseSettings.DEFAULTS;
 
     /**
      * Configure custom authentication entry point
@@ -40,10 +40,10 @@ public class JwtExceptionHandlingConfigurer {
     }
 
     /**
-     * Configure properties for exception response customization
+     * What the default 401 and 403 responses include
      */
-    public JwtExceptionHandlingConfigurer properties(JwtSecurityProperties properties) {
-        this.properties = properties;
+    public JwtExceptionHandlingConfigurer settings(ErrorResponseSettings settings) {
+        this.settings = settings;
         return this;
     }
 
@@ -59,15 +59,11 @@ public class JwtExceptionHandlingConfigurer {
         }
 
         if (authenticationEntryPoint == null) {
-            authenticationEntryPoint = properties != null
-                    ? new JwtAuthenticationEntryPoint(objectMapper, properties)
-                    : new JwtAuthenticationEntryPoint(objectMapper);
+            authenticationEntryPoint = new JwtAuthenticationEntryPoint(objectMapper, settings);
         }
 
         if (accessDeniedHandler == null) {
-            accessDeniedHandler = properties != null
-                    ? new JwtAccessDeniedHandler(objectMapper, properties)
-                    : new JwtAccessDeniedHandler(objectMapper);
+            accessDeniedHandler = new JwtAccessDeniedHandler(objectMapper, settings);
         }
     }
 

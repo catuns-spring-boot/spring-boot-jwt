@@ -17,7 +17,7 @@ import org.springframework.security.config.annotation.authentication.configurati
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import xyz.catuns.spring.jwt.auth.properties.JwtAuthProperties;
+import xyz.catuns.spring.jwt.autoconfigure.properties.JwtAuthProperties;
 import xyz.catuns.spring.jwt.auth.provider.UsernamePwdAuthenticationProvider;
 import xyz.catuns.spring.jwt.auth.service.UserEntityService;
 import xyz.catuns.spring.jwt.domain.DomainMetadata;

@@ -9,8 +9,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.security.core.Authentication;
 import xyz.catuns.spring.jwt.auth.AuthTokenProvider;
 import xyz.catuns.spring.jwt.autoconfigure.properties.JwtProperties;
-import xyz.catuns.spring.jwt.core.exception.JwtSecurityException;
-import xyz.catuns.spring.jwt.core.provider.SimpleTokenProvider;
 import xyz.catuns.spring.jwt.core.provider.TokenProvider;
 
 /**
@@ -44,14 +42,9 @@ public class JwtAutoConfiguration {
     @Bean(name = AUTH_TOKEN_PROVIDER_BEAN_NAME)
     @ConditionalOnMissingBean(parameterizedContainer = TokenProvider.class, value = Authentication.class)
     public TokenProvider<Authentication> defaultAuthTokenProvider() {
-        try {
-            return new AuthTokenProvider(properties);
-        } catch (JwtSecurityException ex) {
-            throw new IllegalStateException(
-                    "Invalid jwt.secret: %s. Set jwt.secret to a random value of at least %d bits (%d bytes)."
-                            .formatted(ex.getMessage(), SimpleTokenProvider.MIN_SECRET_BITS,
-                                    SimpleTokenProvider.MIN_SECRET_BITS / 8), ex);
-        }
+        // Only the default provider needs jwt.secret: an application's own provider may sign otherwise
+        JwtProperties.requireValidSecret(properties.secret());
+        return new AuthTokenProvider(properties);
     }
 
 }

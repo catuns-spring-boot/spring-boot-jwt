@@ -23,7 +23,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.servlet.HandlerExceptionResolver;
-import xyz.catuns.spring.jwt.security.properties.JwtSecurityProperties;
+import xyz.catuns.spring.jwt.autoconfigure.properties.JwtSecurityProperties;
 import xyz.catuns.spring.jwt.security.OrderedSecurityFilterChain;
 import xyz.catuns.spring.jwt.core.provider.TokenProvider;
 import xyz.catuns.spring.jwt.security.exception.handler.JwtAccessDeniedHandler;
@@ -32,7 +32,6 @@ import xyz.catuns.spring.jwt.security.configurer.JwtExceptionHandlingConfigurer;
 import xyz.catuns.spring.jwt.security.configurer.JwtFilterConfigurer;
 import xyz.catuns.spring.jwt.security.configurer.JwtSecurityConfigurer;
 
-import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -80,7 +79,7 @@ public class JwtSecurityAutoConfiguration {
     @ConditionalOnMissingBean(name = "jwtAuthenticationEntryPoint")
     public AuthenticationEntryPoint jwtAuthenticationEntryPoint(ObjectMapper objectMapper) {
         log.debug("Registering AuthenticationEntryPoint");
-        return new JwtAuthenticationEntryPoint(objectMapper, properties);
+        return new JwtAuthenticationEntryPoint(objectMapper, properties.exception());
     }
 
     /**
@@ -91,7 +90,7 @@ public class JwtSecurityAutoConfiguration {
     @ConditionalOnMissingBean(name = "jwtAccessDeniedHandler")
     public AccessDeniedHandler jwtAccessDeniedHandler(ObjectMapper objectMapper) {
         log.debug("Registering AccessDeniedHandler");
-        return new JwtAccessDeniedHandler(objectMapper, properties);
+        return new JwtAccessDeniedHandler(objectMapper, properties.exception());
     }
 
     /**
@@ -102,35 +101,35 @@ public class JwtSecurityAutoConfiguration {
     @ConditionalOnMissingBean(name = "corsConfigurationSource")
     @ConditionalOnProperty(prefix = "jwt.security.cors", name = "enabled", havingValue = "true", matchIfMissing = true)
     public CorsConfigurationSource corsConfigurationSource(JwtSecurityProperties properties) {
-        if (!properties.getCors().isEnabled()) {
+        if (!properties.cors().enabled()) {
             return request -> null;
         }
         log.debug("Registering CorsConfigurationSource");
-        JwtSecurityProperties.CorsConfig cors = properties.getCors();
+        JwtSecurityProperties.Cors cors = properties.cors();
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 
         // No allowed origins, no cross-origin access: browsers get no Access-Control-Allow-Origin
-        if (cors.getAllowedOrigins().length == 0) {
+        if (cors.allowedOrigins().isEmpty()) {
             return source;
         }
 
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(Arrays.asList(cors.getAllowedOrigins()));
+        config.setAllowedOrigins(cors.allowedOrigins());
 
-        config.setAllowedMethods(Arrays.asList(cors.getAllowedMethods()));
+        config.setAllowedMethods(cors.allowedMethods());
 
-        if (cors.getAllowedHeaders().length > 0) {
-            config.setAllowedHeaders(Arrays.asList(cors.getAllowedHeaders()));
+        if (!cors.allowedHeaders().isEmpty()) {
+            config.setAllowedHeaders(cors.allowedHeaders());
         } else {
             config.setAllowedHeaders(List.of("*"));
         }
 
         // Let browser clients read the token that the generator filter writes
         config.setExposedHeaders(List.of(
-                properties.getGeneration().getHeaderName(),
-                properties.getGeneration().getExpirationHeaderName()));
-        config.setAllowCredentials(cors.isAllowCredentials());
-        config.setMaxAge(cors.getMaxAge());
+                properties.generation().headerName(),
+                properties.generation().expirationHeaderName()));
+        config.setAllowCredentials(cors.allowCredentials());
+        config.setMaxAge(cors.maxAge());
 
         source.registerCorsConfiguration("/**", config);
         return source;
@@ -147,12 +146,12 @@ public class JwtSecurityAutoConfiguration {
     ) {
         log.debug("Registering JwtFilterConfigurer");
         return new JwtFilterConfigurer(tokenProvider)
-                .validatorHeaderName(properties.getValidation().getHeaderName())
-                .validatorTokenPrefix(properties.getValidation().getTokenPrefix())
-                .generatorTokenHeader(properties.getGeneration().getHeaderName())
-                .generatorTokenPrefix(properties.getGeneration().getTokenPrefix())
-                .generatorExpirationHeader(properties.getGeneration().getExpirationHeaderName())
-                .generatorPaths(properties.getGeneration().getPaths())
+                .validatorHeaderName(properties.validation().headerName())
+                .validatorTokenPrefix(properties.validation().tokenPrefix())
+                .generatorTokenHeader(properties.generation().headerName())
+                .generatorTokenPrefix(properties.generation().tokenPrefix())
+                .generatorExpirationHeader(properties.generation().expirationHeaderName())
+                .generatorPaths(properties.generation().paths().toArray(String[]::new))
                 .exceptionResolver(resolver);
     }
 
@@ -167,7 +166,7 @@ public class JwtSecurityAutoConfiguration {
     ) {
         log.debug("Registering JwtExceptionHandlingConfigurer");
         return new JwtExceptionHandlingConfigurer()
-                .properties(properties)
+                .settings(properties.exception())
                 .accessDeniedHandler(jwtAccessDeniedHandler)
                 .authenticationEntryPoint(jwtAuthenticationEntryPoint);
     }
@@ -200,19 +199,19 @@ public class JwtSecurityAutoConfiguration {
             jwt.exceptionConfigurer(() -> exceptionConfigurer);
             jwt.filterConfigurer(() -> filterConfigurer);
 
-            if (!properties.getFilter().isValidator()) {
+            if (!properties.filter().validator()) {
                 jwt.disableValidator();
             }
-            if (!properties.getFilter().isGenerator()) {
+            if (!properties.filter().generator()) {
                 jwt.disableGenerator();
             }
-            if (!properties.getFilter().isExceptionHandler()) {
+            if (!properties.filter().exceptionHandler()) {
                 jwt.disableExceptionHandler();
             }
         });
 
 
-        if (properties.getCors().isEnabled()) {
+        if (properties.cors().enabled()) {
             // Not created when jwt.security.cors.enabled=false, so looked up only when needed
             http.cors(cors -> cors
                     .configurationSource(corsConfigurationSource.getObject()));
@@ -223,15 +222,15 @@ public class JwtSecurityAutoConfiguration {
         http.csrf(AbstractHttpConfigurer::disable);
 
         http.authorizeHttpRequests(auth -> {
-            String[] publicPaths = properties.getPublicPaths();
-            if (publicPaths.length > 0) {
-                auth.requestMatchers(publicPaths).permitAll();
+            List<String> publicPaths = properties.publicPaths();
+            if (!publicPaths.isEmpty()) {
+                auth.requestMatchers(publicPaths.toArray(String[]::new)).permitAll();
             }
             auth.anyRequest().authenticated();
         });
 
         DefaultSecurityFilterChain chain = http.build();
-        int order = properties.getFilter().getOrder();
+        int order = properties.filter().order();
         return new OrderedSecurityFilterChain(chain, order);
     }
 
