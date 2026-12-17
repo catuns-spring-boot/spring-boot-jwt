@@ -95,7 +95,6 @@ class TokenValidationTest {
         assertThat(provider.isExpired(provider.generate(null).value())).isFalse();
     }
 
-    @Disabled("Suspected bug: a secret under 256 bits is accepted here and fails on the first generate()")
     @Test
     void secretShorterThan256Bits_isRejectedOnConstruction() {
         assertThatThrownBy(() -> SimpleTokenProvider.<Claims>builder("too-short").build())

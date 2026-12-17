@@ -19,6 +19,9 @@ import java.util.Date;
 
 public class SimpleTokenProvider<T> implements TokenProvider<T> {
 
+    /** HS256, the weakest algorithm {@link Keys#hmacShaKeyFor} picks, needs a key of at least 256 bits. */
+    public static final int MIN_SECRET_BITS = 256;
+
     protected final String secret;
     protected final Duration expiration;
     protected final String issuer;
@@ -53,6 +56,12 @@ public class SimpleTokenProvider<T> implements TokenProvider<T> {
     public SimpleTokenProvider(String secret, Duration expiration, String issuer, TokenGenerator<T> customizer, TokenValidator<T> validator) {
         if (secret == null || secret.isEmpty()) {
             throw new JwtSecurityException("missing secret");
+        }
+        int bits = secret.getBytes(StandardCharsets.UTF_8).length * 8;
+        if (bits < MIN_SECRET_BITS) {
+            throw new JwtSecurityException(
+                    "secret must be at least %d bits (%d bytes) for HMAC-SHA signing; it is %d bits"
+                            .formatted(MIN_SECRET_BITS, MIN_SECRET_BITS / 8, bits));
         }
         this.secret = secret;
         this.expiration = expiration;

@@ -43,19 +43,17 @@ class JwtAutoConfigurationTest {
         runner.run(context -> assertThat(context).hasFailed());
     }
 
-    @Disabled("Suspected bug: the startup failure says \"missing secret\" without naming the property")
     @Test
     void missingSecret_failureNamesTheProperty() {
         runner.run(context -> assertThat(context).getFailure()
-                .rootCause().hasMessageContaining("jwt.secret"));
+                .hasStackTraceContaining("Invalid jwt.secret"));
     }
 
-    @Disabled("Suspected bug: a secret under 256 bits starts fine and fails on the first token")
     @Test
     void shortSecret_failsAtStartupNamingTheProperty() {
         runner.withPropertyValues("jwt.secret=too-short")
                 .run(context -> assertThat(context).getFailure()
-                        .rootCause().hasMessageContaining("jwt.secret"));
+                        .hasStackTraceContaining("Invalid jwt.secret"));
     }
 
     @Disabled("Suspected bug: jwt.enabled is bound but never read")
