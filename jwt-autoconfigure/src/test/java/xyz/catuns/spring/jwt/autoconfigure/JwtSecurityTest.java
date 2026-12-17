@@ -234,7 +234,6 @@ class JwtSecurityTest {
                 });
     }
 
-    @Disabled("Suspected security default: with no allowed-origins, any origin is allowed with credentials")
     @Test
     void cors_unknownOriginIsNotAllowedByDefault() {
         runner.run(context -> mockMvc(context)

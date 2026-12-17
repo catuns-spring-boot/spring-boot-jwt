@@ -71,7 +71,7 @@ public class JwtSecurityProperties {
          */
         private boolean enabled = true;
         /**
-         * Allowed origins
+         * Origins allowed to make cross-origin requests. Empty, the default, allows none.
          */
         private String[] allowedOrigins = {};
         /**

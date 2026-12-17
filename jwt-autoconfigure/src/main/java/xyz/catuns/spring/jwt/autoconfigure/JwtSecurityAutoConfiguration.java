@@ -104,15 +104,16 @@ public class JwtSecurityAutoConfiguration {
             return request -> null;
         }
         log.debug("Registering CorsConfigurationSource");
-        CorsConfiguration config = new CorsConfiguration();
-
         JwtSecurityProperties.CorsConfig cors = properties.getCors();
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 
-        if (cors.getAllowedOrigins().length > 0) {
-            config.setAllowedOrigins(Arrays.asList(cors.getAllowedOrigins()));
-        } else {
-            config.setAllowedOriginPatterns(List.of("*"));
+        // No allowed origins, no cross-origin access: browsers get no Access-Control-Allow-Origin
+        if (cors.getAllowedOrigins().length == 0) {
+            return source;
         }
+
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowedOrigins(Arrays.asList(cors.getAllowedOrigins()));
 
         config.setAllowedMethods(Arrays.asList(cors.getAllowedMethods()));
 
@@ -129,7 +130,6 @@ public class JwtSecurityAutoConfiguration {
         config.setAllowCredentials(cors.isAllowCredentials());
         config.setMaxAge(cors.getMaxAge());
 
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
     }
