@@ -117,6 +117,10 @@ public class JwtSecurityAutoConfiguration {
             config.setAllowedHeaders(List.of("*"));
         }
 
+        // Let browser clients read the token that the generator filter writes
+        config.setExposedHeaders(List.of(
+                properties.getGeneration().getHeaderName(),
+                properties.getGeneration().getExpirationHeaderName()));
         config.setAllowCredentials(cors.isAllowCredentials());
         config.setMaxAge(cors.getMaxAge());
 

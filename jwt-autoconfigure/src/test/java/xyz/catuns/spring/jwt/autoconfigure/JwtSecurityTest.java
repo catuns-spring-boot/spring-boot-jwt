@@ -242,7 +242,6 @@ class JwtSecurityTest {
                 .andExpect(header().doesNotExist("Access-Control-Allow-Origin")));
     }
 
-    @Disabled("Suspected bug: browsers cannot read the generated token headers, which are not exposed")
     @Test
     void cors_exposesGeneratedTokenHeaders() {
         runner.withPropertyValues("jwt.security.cors.allowed-origins=https://app.example")
