@@ -15,6 +15,7 @@ import xyz.catuns.spring.jwt.autoconfigure.annotation.EnableJwtDomain;
 import xyz.catuns.spring.jwt.domain.DomainMetadata;
 import xyz.catuns.spring.jwt.domain.resolver.DomainMetadataResolver;
 
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 @Slf4j
@@ -40,7 +41,7 @@ public class JwtDomainRegistrar implements ImportBeanDefinitionRegistrar {
         if (dm.hasDomain()) {
             log.debug("Domain configuration detected");;
 
-            registerEntityScanPackages(registry, dm);
+            registerEntityScanPackages(registry, dm, packageName);
 //            registerRepositoryScanPackages(registry, dm);
         }
 
@@ -57,8 +58,14 @@ public class JwtDomainRegistrar implements ImportBeanDefinitionRegistrar {
         log.debug("DomainMetadata registered: {}", dm);
     }
 
-    private void registerEntityScanPackages(BeanDefinitionRegistry registry, DomainMetadata dm) {
-        Set<String> entityScanPackages = DomainMetadataResolver.determineEntityScanPackages(dm);
+    /**
+     * Registering {@link EntityScanPackages} replaces Spring Boot's default entity scanning of the
+     * application's packages, so the package of the class annotated with {@code @EnableJwtDomain}
+     * is registered too: the application's other entities must still be found.
+     */
+    private void registerEntityScanPackages(BeanDefinitionRegistry registry, DomainMetadata dm, String basePackage) {
+        Set<String> entityScanPackages = new LinkedHashSet<>(DomainMetadataResolver.determineEntityScanPackages(dm));
+        entityScanPackages.add(basePackage);
         EntityScanPackages.register(registry, entityScanPackages);
         log.debug("Registered entity scan packages: {}", entityScanPackages);
     }

@@ -53,7 +53,6 @@ class JwtDomainTest {
         });
     }
 
-    @Disabled("Suspected bug: @EnableJwtDomain registers EntityScanPackages, which replaces the application's own entity scanning")
     @Test
     void enableJwtDomain_keepsTheApplicationsOtherEntities() {
         runner.withUserConfiguration(DomainApp.class).run(context ->
