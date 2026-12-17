@@ -1,6 +1,5 @@
 package xyz.catuns.spring.jwt.autoconfigure;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -56,7 +55,6 @@ class JwtAutoConfigurationTest {
                         .hasStackTraceContaining("Invalid jwt.secret"));
     }
 
-    @Disabled("Suspected bug: jwt.enabled is bound but never read")
     @Test
     void jwtEnabledFalse_createsNothing() {
         runner.withPropertyValues("jwt.enabled=false")

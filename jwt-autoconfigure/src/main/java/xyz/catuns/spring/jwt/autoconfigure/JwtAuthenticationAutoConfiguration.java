@@ -33,6 +33,7 @@ import xyz.catuns.spring.jwt.domain.repository.UserEntityRepository;
         before = UserDetailsServiceAutoConfiguration.class)
 @ConditionalOnBean(JwtSecurityMarkerConfiguration.Marker.class)
 @EnableConfigurationProperties(JwtAuthProperties.class)
+@ConditionalOnProperty(prefix = "jwt", name = "enabled", havingValue = "true", matchIfMissing = true)
 @ConditionalOnClass(AuthenticationManager.class)
 @ConditionalOnProperty(prefix = "jwt.auth", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class JwtAuthenticationAutoConfiguration {

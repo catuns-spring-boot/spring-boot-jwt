@@ -318,6 +318,14 @@ class JwtSecurityTest {
     }
 
     @Test
+    void jwtDisabled_turnsOffTheJwtChain() {
+        runner.withPropertyValues("jwt.enabled=false")
+                .run(context -> assertThat(context).hasNotFailed()
+                        .doesNotHaveBean("jwtSecurityFilterChain")
+                        .doesNotHaveBean(AuthTokenProvider.class));
+    }
+
+    @Test
     void jwtSecurityDisabled_leavesSpringBootDefaults() {
         runner.withPropertyValues("jwt.security.enabled=false")
                 .run(context -> assertThat(context).hasNotFailed().doesNotHaveBean("jwtSecurityFilterChain"));

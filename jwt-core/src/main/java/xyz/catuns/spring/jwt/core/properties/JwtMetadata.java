@@ -11,7 +11,7 @@ import java.time.Duration;
 public class JwtMetadata {
 
     /**
-     * Enable auto configuration
+     * Enables all JWT auto-configuration: token provider, security chain, authentication and exception handling
      */
     private boolean enabled = true;
     /**
