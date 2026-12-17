@@ -179,6 +179,8 @@
                             <!-- A merged release PR ends with the artifacts live on Central -->
                             <autoPublish>true</autoPublish>
                             <waitUntil>published</waitUntil>
+                            <!-- Central can take over 30 minutes (the default wait) to publish -->
+                            <waitMaxTime>3600</waitMaxTime>
                             <excludeArtifacts>
                                 <!-- Aggregator only: published POMs are flattened and do not reference it -->
                                 <artifact>spring-boot-jwt</artifact>
