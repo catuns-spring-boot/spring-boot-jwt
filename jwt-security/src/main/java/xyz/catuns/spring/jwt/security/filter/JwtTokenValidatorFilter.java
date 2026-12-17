@@ -75,9 +75,6 @@ public class JwtTokenValidatorFilter extends OncePerRequestFilter {
                     log.debug("Set authentication for user: {}", authentication.getName());
                 }
             }
-
-            Authentication authentication = tokenProvider.validate(token);
-            SecurityContextHolder.getContext().setAuthentication(authentication);
         } catch (ExpiredJwtException exception) {
             log.debug("Jwt expired {}", exception.toString());
             throw new TokenExpiredException(exception);

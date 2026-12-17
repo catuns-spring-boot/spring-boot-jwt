@@ -206,7 +206,6 @@ class JwtSecurityTest {
                 .andExpect(status().isOk()));
     }
 
-    @Disabled("Suspected bug: JwtTokenValidatorFilter validates every token twice")
     @Test
     void token_isValidatedOnce() {
         AtomicInteger validations = new AtomicInteger();
