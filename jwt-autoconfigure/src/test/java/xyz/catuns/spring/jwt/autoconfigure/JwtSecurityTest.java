@@ -198,7 +198,6 @@ class JwtSecurityTest {
                 .andExpect(header().doesNotExist("x-token-expiration")));
     }
 
-    @Disabled("Suspected bug: a header without the Bearer prefix is parsed as a JWT, so Basic credentials fail")
     @Test
     void nonBearerAuthorizationHeader_isIgnored() {
         runner.run(context -> mockMvc(context)
