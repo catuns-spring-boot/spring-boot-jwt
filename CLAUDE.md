@@ -83,14 +83,14 @@ Fix wrong property names instead of adding aliases.
 - Versions use the CI-friendly `${revision}`, set once in `.mvn/maven.config`. Flatten resolves it;
   the BOM uses `dependencyManagement=interpolate` and `properties=remove`, which only resolves
   `${revision}` when it is a user property, so don't move it back into a POM.
-- Annotation processors (Lombok, configuration and autoconfigure processors) are in
-  `maven-compiler-plugin` `annotationProcessorPaths` in `jwt-dependencies`; Lombok is `provided`.
+- Annotation processors (configuration and autoconfigure processors) are in
+  `maven-compiler-plugin` `annotationProcessorPaths` in `jwt-dependencies`. No Lombok (removed in 2.0).
   Never declare them as dependencies: consumers would inherit them.
 - No `application.yaml`/`application.properties` in library jars.
 - Maven Central is the only distribution, through the `release` profile
   (`central-publishing-maven-plugin` and gpg). A plain `mvn deploy` publishes nothing.
 - `verify-published-poms.sh` runs in CI: Central metadata, no unresolved `${...}`, no processors
-  or non-provided Lombok in published dependencies, no application config in jars.
+  or Lombok in published dependencies, no application config in jars.
 
 ## Releases
 

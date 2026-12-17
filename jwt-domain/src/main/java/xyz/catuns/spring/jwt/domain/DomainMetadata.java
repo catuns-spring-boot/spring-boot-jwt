@@ -1,6 +1,5 @@
 package xyz.catuns.spring.jwt.domain;
 
-import lombok.Getter;
 import xyz.catuns.spring.jwt.domain.entity.RoleEntity;
 import xyz.catuns.spring.jwt.domain.entity.UserEntity;
 import xyz.catuns.spring.jwt.domain.repository.UserEntityRepository;
@@ -10,7 +9,6 @@ import xyz.catuns.spring.jwt.domain.repository.UserEntityRepository;
  * Created by JwtDomainConfiguration when @EnableJwtSecurity is used with domain entities
  * Used by JwtAuthenticationAutoConfiguration for conditional bean creation
  */
-@Getter
 public class DomainMetadata {
 
     private final Class<?> userEntityClass;
@@ -58,5 +56,21 @@ public class DomainMetadata {
 
     public boolean hasScanPackages() {
         return scanPackages.length > 0;
+    }
+
+    public Class<?> getUserEntityClass() {
+        return userEntityClass;
+    }
+
+    public Class<?> getRoleEntityClass() {
+        return roleEntityClass;
+    }
+
+    public Class<?> getUserRepositoryClass() {
+        return userRepositoryClass;
+    }
+
+    public String[] getScanPackages() {
+        return scanPackages;
     }
 }

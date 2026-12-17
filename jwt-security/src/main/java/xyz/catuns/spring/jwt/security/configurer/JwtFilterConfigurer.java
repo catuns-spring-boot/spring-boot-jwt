@@ -1,10 +1,11 @@
 package xyz.catuns.spring.jwt.security.configurer;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.Setter;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 import xyz.catuns.spring.jwt.core.provider.TokenProvider;
@@ -20,14 +21,14 @@ import java.util.function.Predicate;
  * Builder for configuring JWT filters
  * Used by JwtSecurityConfigurer to provide fluent API
  */
-@Slf4j
 public class JwtFilterConfigurer {
+
+    private static final Logger log = LoggerFactory.getLogger(JwtFilterConfigurer.class);
 
     public static final String AUTHORIZATION_KEY = "Authorization";
     public static final String TOKEN_EXPIRATION_KEY = "x-token-expiration";
     public static final String BEARER_TOKEN_PREFIX = "Bearer ";
 
-    @Setter
     private TokenProvider<Authentication> tokenProvider;
 
     // Validator config
@@ -153,4 +154,7 @@ public class JwtFilterConfigurer {
         return filter;
     }
 
+    public void setTokenProvider(TokenProvider<Authentication> tokenProvider) {
+        this.tokenProvider = tokenProvider;
+    }
 }

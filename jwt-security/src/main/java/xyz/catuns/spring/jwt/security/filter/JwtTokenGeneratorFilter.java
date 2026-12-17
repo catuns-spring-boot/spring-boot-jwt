@@ -1,11 +1,12 @@
 package xyz.catuns.spring.jwt.security.filter;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.Setter;
-import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -31,8 +32,9 @@ import static xyz.catuns.spring.jwt.security.configurer.JwtFilterConfigurer.BEAR
  * Generates JWT token after successful authentication and adds it to response headers.
  * Typically used after authentication filters (e.g., UsernamePasswordAuthenticationFilter).
  */
-@Slf4j
 public class JwtTokenGeneratorFilter extends OncePerRequestFilter {
+
+    private static final Logger log = LoggerFactory.getLogger(JwtTokenGeneratorFilter.class);
 
     private final TokenProvider<Authentication> tokenProvider;
 
@@ -40,30 +42,25 @@ public class JwtTokenGeneratorFilter extends OncePerRequestFilter {
      * Set custom header name for JWT token
      * Default: "Authorization"
      */
-    @Setter
     private String tokenHeaderName = AUTHORIZATION_KEY;
     /**
      * Set custom header name for token expiration
      * Default: "X-Token-Expiration"
      */
-    @Setter
     private String expirationHeaderName = TOKEN_EXPIRATION_KEY;
     /**
      * Set custom token prefix
      * Default: "Bearer "
      */
-    @Setter
     private String tokenPrefix = BEARER_TOKEN_PREFIX;
     /**
      * Set custom predicate to determine if request requires token generation
      * Default: authenticated requests to the {@link #setPaths paths}, /login and /auth/** unless set
      */
-    @Setter
     private Predicate<HttpServletRequest> requiresGeneration = this::defaultRequiresGeneration;
     /**
      * Set custom token writer to control how token is written to response
      */
-    @Setter
     private BiConsumer<HttpServletResponse, JwtToken> tokenWriter = this::defaultTokenWriter;
 
 
@@ -140,5 +137,25 @@ public class JwtTokenGeneratorFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         return SecurityContextHolder.getContext().getAuthentication() == null;
+    }
+
+    public void setTokenHeaderName(String tokenHeaderName) {
+        this.tokenHeaderName = tokenHeaderName;
+    }
+
+    public void setExpirationHeaderName(String expirationHeaderName) {
+        this.expirationHeaderName = expirationHeaderName;
+    }
+
+    public void setTokenPrefix(String tokenPrefix) {
+        this.tokenPrefix = tokenPrefix;
+    }
+
+    public void setRequiresGeneration(Predicate<HttpServletRequest> requiresGeneration) {
+        this.requiresGeneration = requiresGeneration;
+    }
+
+    public void setTokenWriter(BiConsumer<HttpServletResponse, JwtToken> tokenWriter) {
+        this.tokenWriter = tokenWriter;
     }
 }

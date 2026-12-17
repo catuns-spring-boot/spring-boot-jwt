@@ -1,6 +1,8 @@
 package xyz.catuns.spring.jwt.autoconfigure.registrar;
 
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import org.springframework.beans.factory.support.BeanDefinitionRegistry;
 import org.springframework.beans.factory.support.GenericBeanDefinition;
 import org.springframework.boot.persistence.autoconfigure.EntityScanPackages;
@@ -18,8 +20,9 @@ import xyz.catuns.spring.jwt.domain.resolver.DomainMetadataResolver;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-@Slf4j
 public class JwtDomainRegistrar implements ImportBeanDefinitionRegistrar {
+
+    private static final Logger log = LoggerFactory.getLogger(JwtDomainRegistrar.class);
 
     @Override
     public void registerBeanDefinitions(AnnotationMetadata annotationMetadata, BeanDefinitionRegistry registry) {

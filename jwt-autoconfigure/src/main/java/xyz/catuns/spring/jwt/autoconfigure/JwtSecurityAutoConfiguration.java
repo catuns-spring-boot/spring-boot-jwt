@@ -1,7 +1,9 @@
 package xyz.catuns.spring.jwt.autoconfigure;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import tools.jackson.databind.ObjectMapper;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -54,7 +56,6 @@ import java.util.List;
  * </ul>
  * </p>
  */
-@Slf4j
 @AutoConfiguration(after = JwtAutoConfiguration.class, before = ServletWebSecurityAutoConfiguration.class)
 @ConditionalOnBean(JwtSecurityMarkerConfiguration.Marker.class)
 @EnableConfigurationProperties(JwtSecurityProperties.class)
@@ -63,6 +64,8 @@ import java.util.List;
 @ConditionalOnClass(HttpSecurity.class)
 @ConditionalOnProperty(prefix = "jwt.security", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class JwtSecurityAutoConfiguration {
+
+    private static final Logger log = LoggerFactory.getLogger(JwtSecurityAutoConfiguration.class);
 
     private final JwtSecurityProperties properties;
 

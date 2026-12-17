@@ -1,11 +1,12 @@
 package xyz.catuns.spring.jwt.security.filter;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.Setter;
-import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
@@ -23,15 +24,15 @@ import java.io.IOException;
  *
  * Should be placed early in the filter chain (before other JWT filters).
  */
-@Slf4j
 public class JwtExceptionHandlerFilter extends OncePerRequestFilter {
+
+    private static final Logger log = LoggerFactory.getLogger(JwtExceptionHandlerFilter.class);
 
     private final HandlerExceptionResolver resolver;
     /**
      * Enable/disable exception logging
      * Default: true
      */
-    @Setter
     private boolean logExceptions = true;
 
     public JwtExceptionHandlerFilter(HandlerExceptionResolver resolver) {
@@ -73,5 +74,9 @@ public class JwtExceptionHandlerFilter extends OncePerRequestFilter {
                 log.warn("{}: {}", message, ex.getMessage());
             }
         }
+    }
+
+    public void setLogExceptions(boolean logExceptions) {
+        this.logExceptions = logExceptions;
     }
 }

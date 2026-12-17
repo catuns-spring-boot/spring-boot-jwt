@@ -1,6 +1,8 @@
 package xyz.catuns.spring.jwt.autoconfigure;
 
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -23,11 +25,12 @@ import xyz.catuns.spring.jwt.core.provider.TokenProvider;
  * </ul>
  * </p>
  */
-@Slf4j
 @AutoConfiguration
 @EnableConfigurationProperties(JwtProperties.class)
 @ConditionalOnProperty(prefix = "jwt", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class JwtAutoConfiguration {
+
+    private static final Logger log = LoggerFactory.getLogger(JwtAutoConfiguration.class);
 
     private final JwtProperties properties;
 

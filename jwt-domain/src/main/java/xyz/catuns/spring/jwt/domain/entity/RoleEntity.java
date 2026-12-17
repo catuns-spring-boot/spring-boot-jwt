@@ -2,9 +2,6 @@ package xyz.catuns.spring.jwt.domain.entity;
 
 import com.github.slugify.Slugify;
 import jakarta.persistence.*;
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.Setter;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import org.springframework.security.core.GrantedAuthority;
 import xyz.catuns.spring.jwt.domain.utils.Slugifier;
@@ -13,12 +10,9 @@ import java.util.Objects;
 
 @MappedSuperclass
 @EntityListeners(AuditingEntityListener.class)
-@Getter
-@Setter
 public abstract class RoleEntity implements GrantedAuthority, Slugifier {
 
     @Id
-    @Setter(value = AccessLevel.NONE)
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     protected Long id;
 
@@ -60,4 +54,11 @@ public abstract class RoleEntity implements GrantedAuthority, Slugifier {
         return Objects.hashCode(name);
     }
 
+    public Long getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
 }
