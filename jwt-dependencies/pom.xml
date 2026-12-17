@@ -39,7 +39,6 @@
         <slf4j.version>2.0.18</slf4j.version>
         <slugify.version>2.4</slugify.version>
         <spring-boot.version>3.5.16</spring-boot.version>
-        <spring-framework.version>6.5.5</spring-framework.version>
         <spring-data.version>2025.0.13</spring-data.version>
     </properties>
 
@@ -125,15 +124,36 @@
         </dependencies>
     </dependencyManagement>
 
-    <dependencies>
-        <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <version>${lombok.version}</version>
-        </dependency>
-    </dependencies>
-
     <build>
+        <pluginManagement>
+            <plugins>
+                <!-- Processors run at compile time only and never become dependencies of consumers.
+                     An explicit path also turns off discovery from the classpath (JDK 23+ default). -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <configuration>
+                        <annotationProcessorPaths>
+                            <path>
+                                <groupId>org.projectlombok</groupId>
+                                <artifactId>lombok</artifactId>
+                                <version>${lombok.version}</version>
+                            </path>
+                            <path>
+                                <groupId>org.springframework.boot</groupId>
+                                <artifactId>spring-boot-configuration-processor</artifactId>
+                                <version>${spring-boot.version}</version>
+                            </path>
+                            <path>
+                                <groupId>org.springframework.boot</groupId>
+                                <artifactId>spring-boot-autoconfigure-processor</artifactId>
+                                <version>${spring-boot.version}</version>
+                            </path>
+                        </annotationProcessorPaths>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
         <plugins>
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
@@ -141,6 +161,12 @@
                 <configuration>
                     <flattenMode>bom</flattenMode>
                     <updatePomFile>true</updatePomFile>
+                    <!-- Publish concrete versions instead of ${revision}, and keep the module-build
+                         properties (jjwt.version, lombok.version, ...) out of the published BOM -->
+                    <pomElements>
+                        <dependencyManagement>interpolate</dependencyManagement>
+                        <properties>remove</properties>
+                    </pomElements>
                 </configuration>
             </plugin>
         </plugins>
