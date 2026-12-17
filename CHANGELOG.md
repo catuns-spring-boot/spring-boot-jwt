@@ -1,0 +1,28 @@
+# Changelog
+
+## 1.0.5 (2026-12-17)
+
+
+### Bug Fixes
+
+* allow no cross-origin requests unless allowed-origins is set ([2b4f693](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/2b4f693fc12c27ace78e9897770ab80a892ddb01))
+* **build:** publish clean POMs without processors, Lombok or ${revision} ([9e41bdb](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/9e41bdb8594c93211b9f99d0fddd99a0a8cd648c))
+* expose the generated token headers to CORS clients ([ba4c847](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/ba4c8475567a7cc9a6c6fb72fc64bb2bc60a9e3c))
+* fail at startup on a missing or short jwt.secret ([6f6479a](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/6f6479addb6983f30731ea267a9e873fbaa3f3c0))
+* ignore Authorization headers that are not bearer tokens ([1e5222f](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/1e5222ff1c7d9eee60ce6ec051fea509195f6242))
+* issue tokens only on the configured generation paths ([21da2d3](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/21da2d3903258cd49a43d40b9fbaf551601d621c))
+* keep the application's own entities with @EnableJwtDomain ([4ff9a74](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/4ff9a74b6489bdbc25d08607d67d7375c7638d23))
+* keep the JWT filter chain stateless ([c353f20](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/c353f20bda1f031dc7faecadfd3e9a6cb46717df))
+* make jwt.enabled turn off the JWT auto-configuration ([33ee0f7](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/33ee0f73b68014af158e01638054958da64b0411))
+* reject disabled, locked and expired accounts at login ([1f6d23f](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/1f6d23f25de649f9217a2932bbd0ee4e448475f7))
+* reject tokens from another issuer ([505441f](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/505441f68115e16f33f0a4f9dcb782757ea7c26b))
+* reject tokens without a subject in AuthTokenProvider ([f856c9b](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/f856c9be8b285422c1eb65eade49c500ac6cdfcc))
+* report expired tokens as expired in isExpired ([dae709c](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/dae709ce0317faa64f9a34d00dc0cea09919b583))
+* run the security and authentication configuration as auto-configurations ([0c9eecf](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/0c9eecfc7d758a7de3d61aee3a8d156a41316b7f))
+* start with jwt.security.cors.enabled=false ([fe4a8cc](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/fe4a8ccab1afa360c4b92f8163ef41918dcf1050))
+* validate each token once ([6b6052f](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/6b6052fbd88037ef5ea267d04ff411a0a00d0486))
+
+
+### Continuous Integration
+
+* automate releases with release-please ([66e6c2a](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/66e6c2a2b0a382aed6fb924f8ed167863de52ae7))
