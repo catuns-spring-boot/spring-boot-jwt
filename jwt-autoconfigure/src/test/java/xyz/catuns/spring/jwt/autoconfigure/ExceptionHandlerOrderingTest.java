@@ -5,7 +5,7 @@ import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import xyz.catuns.spring.base.exception.handler.GlobalExceptionHandler;
-import xyz.catuns.spring.base.properties.ExceptionHandlerMetadata;
+import xyz.catuns.spring.base.exception.handler.ExceptionHandlerSettings;
 import xyz.catuns.spring.jwt.core.exception.JwtSecurityException;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -16,10 +16,19 @@ import static xyz.catuns.spring.jwt.autoconfigure.JwtSecurityTest.mockMvc;
 import static xyz.catuns.spring.jwt.autoconfigure.JwtSecurityTest.token;
 
 /**
- * spring-boot-base's catch-all {@link GlobalExceptionHandler} (1.0.5, the Boot 3 line) next to this
+ * spring-boot-base's catch-all {@link GlobalExceptionHandler} (2.0.0, the Boot 4 line) next to this
  * library, as an application that uses both gets them. Token failures must stay 401, not become 500.
  */
 class ExceptionHandlerOrderingTest {
+
+    /** Production settings: no stack traces, messages or causes in 500 responses. */
+    record Settings() implements ExceptionHandlerSettings {
+        public boolean includeStackTrace() { return false; }
+        public boolean includeMessage() { return false; }
+        public boolean includeCause() { return false; }
+        public boolean includeBindingErrors() { return true; }
+        public boolean logExceptions() { return false; }
+    }
 
     @RestController
     static class Failing {
@@ -37,7 +46,7 @@ class ExceptionHandlerOrderingTest {
     /** Registered before the JWT configuration, so registration order cannot be what makes it pass. */
     private final WebApplicationContextRunner runner = new WebApplicationContextRunner()
             .withBean("globalExceptionHandler", GlobalExceptionHandler.class,
-                    () -> new GlobalExceptionHandler(new ExceptionHandlerMetadata()))
+                    () -> new GlobalExceptionHandler(new Settings()))
             .withConfiguration(JwtSecurityTest.RUNNER_CONFIGURATIONS)
             .withPropertyValues(JwtSecurityTest.PROPERTIES)
             .withUserConfiguration(JwtSecurityTest.App.class, Failing.class);

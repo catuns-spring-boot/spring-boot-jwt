@@ -161,7 +161,7 @@ public final class JwtSecurityConfigurer extends AbstractHttpConfigurer<JwtSecur
     }
 
     @Override
-    public void init(HttpSecurity http) throws Exception {
+    public void init(HttpSecurity http) {
         ensureInitialized();
 
         exceptionConfigurer.initializeDefaults(http);
@@ -197,7 +197,7 @@ public final class JwtSecurityConfigurer extends AbstractHttpConfigurer<JwtSecur
     }
 
     @Override
-    public void configure(HttpSecurity http) throws Exception {
+    public void configure(HttpSecurity http) {
         if (enableExceptionHandler) {
             JwtExceptionHandlerFilter exceptionFilter = filterConfigurer.buildExceptionHandler();
             http.addFilterBefore(exceptionFilter, LogoutFilter.class);

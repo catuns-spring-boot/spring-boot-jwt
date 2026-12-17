@@ -1,6 +1,7 @@
 package xyz.catuns.spring.jwt.security.configurer;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
@@ -53,7 +54,7 @@ public class JwtExceptionHandlingConfigurer {
         if (objectMapper == null) {
             objectMapper = http.getSharedObject(ObjectMapper.class);
             if (objectMapper == null) {
-                objectMapper = new ObjectMapper();
+                objectMapper = JsonMapper.builder().build();
             }
         }
 

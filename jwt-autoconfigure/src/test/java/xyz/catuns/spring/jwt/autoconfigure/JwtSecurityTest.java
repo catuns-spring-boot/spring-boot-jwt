@@ -6,10 +6,11 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.http.HttpMessageConvertersAutoConfiguration;
-import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
-import org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration;
-import org.springframework.boot.autoconfigure.web.servlet.WebMvcAutoConfiguration;
+import org.springframework.boot.http.converter.autoconfigure.HttpMessageConvertersAutoConfiguration;
+import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
+import org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration;
+import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
+import org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.context.annotation.Bean;
@@ -57,7 +58,7 @@ class JwtSecurityTest {
 
     static final AutoConfigurations RUNNER_CONFIGURATIONS = AutoConfigurations.of(
             JacksonAutoConfiguration.class, HttpMessageConvertersAutoConfiguration.class,
-            WebMvcAutoConfiguration.class, SecurityAutoConfiguration.class,
+            WebMvcAutoConfiguration.class, SecurityAutoConfiguration.class, ServletWebSecurityAutoConfiguration.class,
             JwtAutoConfiguration.class, JwtExceptionHandlers.class,
             JwtSecurityAutoConfiguration.class, JwtAuthenticationAutoConfiguration.class);
 

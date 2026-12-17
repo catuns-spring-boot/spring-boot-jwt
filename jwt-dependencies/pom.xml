@@ -36,10 +36,8 @@
     <properties>
         <jjwt.version>0.13.0</jjwt.version>
         <lombok.version>1.18.46</lombok.version>
-        <slf4j.version>2.0.18</slf4j.version>
         <slugify.version>2.4</slugify.version>
-        <spring-boot.version>3.5.16</spring-boot.version>
-        <spring-data.version>2025.0.13</spring-data.version>
+        <spring-boot.version>4.2.0</spring-boot.version>
     </properties>
 
     <dependencyManagement>
@@ -79,7 +77,7 @@
             <!-- Core jwt Dependencies -->
             <dependency>
                 <groupId>io.jsonwebtoken</groupId>
-                <artifactId>jjwt-jackson</artifactId>
+                <artifactId>jjwt-gson</artifactId>
                 <version>${jjwt.version}</version>
             </dependency>
             <dependency>
@@ -102,24 +100,11 @@
                 <scope>import</scope>
             </dependency>
 
-            <dependency>
-                <groupId>org.springframework.data</groupId>
-                <artifactId>spring-data-bom</artifactId>
-                <version>${spring-data.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-
             <!-- 3rd Party -->
             <dependency>
                 <groupId>com.github.slugify</groupId>
                 <artifactId>slugify</artifactId>
                 <version>${slugify.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.slf4j</groupId>
-                <artifactId>slf4j-api</artifactId>
-                <version>${slf4j.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
