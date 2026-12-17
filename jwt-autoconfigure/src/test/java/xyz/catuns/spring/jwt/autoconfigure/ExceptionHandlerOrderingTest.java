@@ -1,0 +1,71 @@
+package xyz.catuns.spring.jwt.autoconfigure;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+import xyz.catuns.spring.base.exception.handler.GlobalExceptionHandler;
+import xyz.catuns.spring.base.properties.ExceptionHandlerMetadata;
+import xyz.catuns.spring.jwt.core.exception.JwtSecurityException;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static xyz.catuns.spring.jwt.autoconfigure.JwtSecurityTest.bearer;
+import static xyz.catuns.spring.jwt.autoconfigure.JwtSecurityTest.mockMvc;
+import static xyz.catuns.spring.jwt.autoconfigure.JwtSecurityTest.token;
+
+/**
+ * spring-boot-base's catch-all {@link GlobalExceptionHandler} (1.0.5, the Boot 3 line) next to this
+ * library, as an application that uses both gets them. Token failures must stay 401, not become 500.
+ */
+class ExceptionHandlerOrderingTest {
+
+    @RestController
+    static class Failing {
+        @GetMapping("/api/jwt-failure")
+        void jwtFailure() {
+            throw new JwtSecurityException("token rejected by the application");
+        }
+
+        @GetMapping("/api/boom")
+        void boom() {
+            throw new IllegalStateException("boom");
+        }
+    }
+
+    /** Registered before the JWT configuration, so registration order cannot be what makes it pass. */
+    private final WebApplicationContextRunner runner = new WebApplicationContextRunner()
+            .withBean("globalExceptionHandler", GlobalExceptionHandler.class,
+                    () -> new GlobalExceptionHandler(new ExceptionHandlerMetadata()))
+            .withConfiguration(JwtSecurityTest.RUNNER_CONFIGURATIONS)
+            .withPropertyValues(JwtSecurityTest.PROPERTIES)
+            .withUserConfiguration(JwtSecurityTest.App.class, Failing.class);
+
+    @Test
+    void invalidToken_staysUnauthorized() {
+        runner.run(context -> mockMvc(context).perform(get("/api/hello").header("Authorization", bearer("garbage")))
+                .andExpect(status().isUnauthorized()));
+    }
+
+    @Test
+    void missingToken_staysUnauthorized() {
+        runner.run(context -> mockMvc(context).perform(get("/api/hello"))
+                .andExpect(status().isUnauthorized()));
+    }
+
+    @Test
+    void jwtSecurityExceptionFromController_isUnauthorized() {
+        runner.run(context -> mockMvc(context)
+                .perform(get("/api/jwt-failure").header("Authorization", bearer(token("alice"))))
+                .andExpect(status().isUnauthorized()));
+    }
+
+    @Test
+    void otherExceptions_stillReachTheCatchAll() {
+        runner.run(context -> mockMvc(context)
+                .perform(get("/api/boom").header("Authorization", bearer(token("alice"))))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.title").value("IllegalStateException")));
+    }
+}
