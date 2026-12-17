@@ -6,9 +6,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration;
-import org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration;
-import org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration;
+import org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration;
+import org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration;
 import xyz.catuns.spring.jwt.autoconfigure.annotation.JwtSecurityMarkerConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -29,7 +28,9 @@ import xyz.catuns.spring.jwt.domain.repository.UserEntityRepository;
  */
 @Slf4j
 @AutoConfiguration(
-        after = {SecurityAutoConfiguration.class, JpaRepositoriesAutoConfiguration.class},
+        after = SecurityAutoConfiguration.class,
+        // by name: spring-boot-data-jpa is the application's choice
+        afterName = "org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration",
         before = UserDetailsServiceAutoConfiguration.class)
 @ConditionalOnBean(JwtSecurityMarkerConfiguration.Marker.class)
 @EnableConfigurationProperties(JwtAuthProperties.class)

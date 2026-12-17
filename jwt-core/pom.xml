@@ -31,7 +31,7 @@
     <dependencies>
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
-            <artifactId>jjwt-jackson</artifactId>
+            <artifactId>jjwt-gson</artifactId>
         </dependency>
         <dependency>
             <groupId>io.jsonwebtoken</groupId>

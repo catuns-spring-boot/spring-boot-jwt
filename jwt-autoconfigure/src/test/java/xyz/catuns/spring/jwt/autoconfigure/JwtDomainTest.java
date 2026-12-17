@@ -4,10 +4,10 @@ import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.metamodel.EntityType;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
-import org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration;
-import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
-import org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration;
-import org.springframework.boot.autoconfigure.transaction.TransactionAutoConfiguration;
+import org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
+import org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration;
+import org.springframework.boot.transaction.autoconfigure.TransactionAutoConfiguration;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.security.authentication.AuthenticationProvider;
 import xyz.catuns.spring.jwt.auth.provider.UsernamePwdAuthenticationProvider;
@@ -28,7 +28,7 @@ class JwtDomainTest {
             .withConfiguration(JwtSecurityTest.RUNNER_CONFIGURATIONS)
             .withConfiguration(AutoConfigurations.of(
                     DataSourceAutoConfiguration.class, HibernateJpaAutoConfiguration.class,
-                    JpaRepositoriesAutoConfiguration.class, TransactionAutoConfiguration.class))
+                    DataJpaRepositoriesAutoConfiguration.class, TransactionAutoConfiguration.class))
             .withPropertyValues(JwtSecurityTest.PROPERTIES);
 
     private static Set<String> entities(EntityManagerFactory emf) {

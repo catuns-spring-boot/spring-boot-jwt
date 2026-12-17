@@ -4,12 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**spring-boot-jwt** is a Spring Boot 3.5 library for Java 21 that adds stateless JWT authentication
+**spring-boot-jwt** is a Spring Boot 4.2 library for Java 21 that adds stateless JWT authentication
 to servlet applications: a token provider (jjwt), a Spring Security filter chain with token
 validation and generation filters, JSON 401/403 responses, and optional JPA user/role base entities.
 It is core security auto-configuration, published to Maven Central; there is no starter parent.
 
-The Spring Boot 4 migration follows `BOOT_4_MIGRATION_PLAN.md` (1.x on Boot 3.5, 2.0 on Boot 4.2).
+The Spring Boot 4 migration follows `BOOT_4_MIGRATION_PLAN.md` (1.x on Boot 3.5, in the `1.x` branch; 2.0 on Boot 4.2, on `main`).
 
 ## Common Commands
 
@@ -47,8 +47,13 @@ spring-boot-jwt (root aggregator, not published)
   auto-configurations (not `@Import`ed): their `@ConditionalOnBean`/`@ConditionalOnMissingBean`
   need the application's beans and JPA repositories to be registered first.
 - The JWT chain backs off when the application defines any `SecurityFilterChain`, like Boot's
-  default chain. It runs before `SecurityAutoConfiguration`; authentication runs after it and JPA
-  repositories, before `UserDetailsServiceAutoConfiguration`.
+  default chain. It runs before `ServletWebSecurityAutoConfiguration` (Boot 4's default chain and
+  `@EnableWebSecurity`); authentication runs after `SecurityAutoConfiguration` and
+  `DataJpaRepositoriesAutoConfiguration` (by name: data-jpa stays the application's choice), before
+  `UserDetailsServiceAutoConfiguration`.
+- Boot 4 is modular: `jwt-autoconfigure` depends on `spring-boot-security` and
+  `spring-boot-persistence` (`EntityScanPackages`). Error responses use Jackson 3
+  (`tools.jackson`); jjwt uses `jjwt-gson`, because `jjwt-jackson` needs Jackson 2.
 - The chain is stateless: `JwtSecurityConfigurer.setBuilder` sets `STATELESS`, because `init()` is
   too late (the security context would be saved in an HTTP session).
 - CORS: no cross-origin access unless `jwt.security.cors.allowed-origins` is set. The CORS source is
@@ -69,7 +74,7 @@ Fix wrong property names instead of adding aliases.
 - `ApplicationContextRunner`/`WebApplicationContextRunner` with MockMvc (`springSecurity()`).
   `JwtSecurityTest.RUNNER_CONFIGURATIONS` lists the auto-configurations a web app gets;
   `fullAutoConfiguration_securesTheApplication` checks the real imports file and ordering.
-- `ExceptionHandlerOrderingTest` runs next to spring-boot-base 1.0.5's catch-all handler
+- `ExceptionHandlerOrderingTest` runs next to spring-boot-base 2.0.0's catch-all handler
   (test-scoped dependency): token failures must stay 401.
 - Write a suspected bug as a `@Disabled` test, confirm it fails, then fix it in its own `fix:` commit.
 
