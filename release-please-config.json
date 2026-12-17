@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "simple",
+  "include-component-in-tag": false,
+  "bootstrap-sha": "0ce9f3c072ae09fea99213f153c1596b6afc363f",
+  "pull-request-title-pattern": "chore(release): publish ${version}",
+  "packages": {
+    ".": {
+      "package-name": "spring-boot-jwt",
+      "changelog-path": "CHANGELOG.md"
+    }
+  }
+}
