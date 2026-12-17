@@ -2,6 +2,7 @@ package xyz.catuns.spring.jwt.autoconfigure;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.*;
@@ -178,7 +179,7 @@ public class JwtSecurityAutoConfiguration {
             JwtFilterConfigurer filterConfigurer,
             JwtExceptionHandlingConfigurer exceptionConfigurer,
             JwtSecurityConfigurer jwtSecurityConfigurer,
-            @Qualifier("corsConfigurationSource") CorsConfigurationSource corsConfigurationSource
+            @Qualifier("corsConfigurationSource") ObjectProvider<CorsConfigurationSource> corsConfigurationSource
     ) throws Exception {
 
         log.debug("Registering SecurityFilterChain");
@@ -200,8 +201,9 @@ public class JwtSecurityAutoConfiguration {
 
 
         if (properties.getCors().isEnabled()) {
+            // Not created when jwt.security.cors.enabled=false, so looked up only when needed
             http.cors(cors -> cors
-                    .configurationSource(corsConfigurationSource));
+                    .configurationSource(corsConfigurationSource.getObject()));
         } else {
             http.cors(AbstractHttpConfigurer::disable);
         }

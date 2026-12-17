@@ -223,7 +223,6 @@ class JwtSecurityTest {
                 });
     }
 
-    @Disabled("Suspected bug: the chain injects corsConfigurationSource by name, and that bean is not created when CORS is off")
     @Test
     void corsDisabled_startsAndServesRequests() {
         runner.withPropertyValues("jwt.security.cors.enabled=false")
