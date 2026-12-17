@@ -26,11 +26,12 @@ public class AuthTokenProvider extends SimpleTokenProvider<Authentication> {
 
     public static TokenValidator<Authentication> defaultTokenValidator() {
         return (claims) -> {
-            String username = String.valueOf(claims.getSubject());
-            String authorities = String.valueOf(claims.get(AUTHORITIES_CLAIM_KEY));
+            String username = claims.getSubject();
             if (username == null || username.isEmpty()) {
                 throw new IllegalArgumentException("missing username in claims");
             }
+            Object authoritiesClaim = claims.get(AUTHORITIES_CLAIM_KEY);
+            String authorities = authoritiesClaim == null ? "" : authoritiesClaim.toString();
             List<GrantedAuthority> grantedAuthorities = AuthorityUtils.commaSeparatedStringToAuthorityList(authorities);
             return new UsernamePasswordAuthenticationToken(username, null, grantedAuthorities);
         };

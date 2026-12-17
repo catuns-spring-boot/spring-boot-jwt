@@ -178,12 +178,22 @@ public final class JwtSecurityConfigurer extends AbstractHttpConfigurer<JwtSecur
                 exceptions.accessDeniedHandler(accessDeniedHandler);
             }
         });
+    }
 
-        // Apply stateless session management
-        http.sessionManagement(session ->
-                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-        );
-
+    /**
+     * Makes the chain stateless as soon as this configurer is applied. Doing it in {@link #init}
+     * is too late: Spring Security's own configurers, added to {@link HttpSecurity} first, have
+     * already chosen a session-backed {@code SecurityContextRepository} and {@code RequestCache}
+     * by then, and the security context would be saved in an HTTP session.
+     */
+    @Override
+    public void setBuilder(HttpSecurity http) {
+        super.setBuilder(http);
+        try {
+            http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+        } catch (Exception ex) {
+            throw new IllegalStateException("Could not make the security filter chain stateless", ex);
+        }
     }
 
     @Override

@@ -1,6 +1,7 @@
 package xyz.catuns.spring.jwt.core.provider;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
 import xyz.catuns.spring.jwt.core.exception.TokenValidationException;
 import xyz.catuns.spring.jwt.core.model.JwtToken;
 
@@ -38,9 +39,14 @@ public interface TokenProvider<T> {
      * @return boolean
      */
     default boolean isExpired(String token) {
-        Claims claims = this.getClaims(token);
-        Date expiration = claims.getExpiration();
-        return Instant.now().isAfter(expiration.toInstant());
+        try {
+            Claims claims = this.getClaims(token);
+            Date expiration = claims.getExpiration();
+            return expiration != null && Instant.now().isAfter(expiration.toInstant());
+        } catch (ExpiredJwtException e) {
+            // Parsing rejects an expired token, so this is how an expired token is reported
+            return true;
+        }
     }
 
 }

@@ -75,9 +75,6 @@ public class JwtTokenValidatorFilter extends OncePerRequestFilter {
                     log.debug("Set authentication for user: {}", authentication.getName());
                 }
             }
-
-            Authentication authentication = tokenProvider.validate(token);
-            SecurityContextHolder.getContext().setAuthentication(authentication);
         } catch (ExpiredJwtException exception) {
             log.debug("Jwt expired {}", exception.toString());
             throw new TokenExpiredException(exception);
@@ -92,7 +89,8 @@ public class JwtTokenValidatorFilter extends OncePerRequestFilter {
      * Extract JWT token from request header
      *
      * @param request HTTP request
-     * @return JWT token without prefix, or null if not present
+     * @return JWT token without prefix, or null if not present or if the header carries another
+     * scheme (such as {@code Basic}), which is left to the filters that handle it
      */
     protected String extractToken(HttpServletRequest request) {
         String header = request.getHeader(headerName);
@@ -105,7 +103,7 @@ public class JwtTokenValidatorFilter extends OncePerRequestFilter {
             return header.substring(tokenPrefix.length()).trim();
         }
 
-        return header.trim();
+        return null;
     }
 
     /**

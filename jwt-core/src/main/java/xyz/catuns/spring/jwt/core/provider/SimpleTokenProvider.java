@@ -2,6 +2,7 @@ package xyz.catuns.spring.jwt.core.provider;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtBuilder;
+import io.jsonwebtoken.JwtParserBuilder;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import lombok.Setter;
@@ -17,6 +18,9 @@ import java.time.Instant;
 import java.util.Date;
 
 public class SimpleTokenProvider<T> implements TokenProvider<T> {
+
+    /** HS256, the weakest algorithm {@link Keys#hmacShaKeyFor} picks, needs a key of at least 256 bits. */
+    public static final int MIN_SECRET_BITS = 256;
 
     protected final String secret;
     protected final Duration expiration;
@@ -52,6 +56,12 @@ public class SimpleTokenProvider<T> implements TokenProvider<T> {
     public SimpleTokenProvider(String secret, Duration expiration, String issuer, TokenGenerator<T> customizer, TokenValidator<T> validator) {
         if (secret == null || secret.isEmpty()) {
             throw new JwtSecurityException("missing secret");
+        }
+        int bits = secret.getBytes(StandardCharsets.UTF_8).length * 8;
+        if (bits < MIN_SECRET_BITS) {
+            throw new JwtSecurityException(
+                    "secret must be at least %d bits (%d bytes) for HMAC-SHA signing; it is %d bits"
+                            .formatted(MIN_SECRET_BITS, MIN_SECRET_BITS / 8, bits));
         }
         this.secret = secret;
         this.expiration = expiration;
@@ -90,7 +100,11 @@ public class SimpleTokenProvider<T> implements TokenProvider<T> {
     @Override
     public Claims getClaims(String token) {
         SecretKey secretKey = this.getSecretKey();
-        return Jwts.parser().verifyWith(secretKey)
+        JwtParserBuilder parser = Jwts.parser().verifyWith(secretKey);
+        if (this.issuer != null) {
+            parser.requireIssuer(this.issuer);
+        }
+        return parser
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();

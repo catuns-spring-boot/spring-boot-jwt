@@ -9,11 +9,15 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.lang.NonNull;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 import xyz.catuns.spring.jwt.core.model.JwtToken;
 import xyz.catuns.spring.jwt.core.provider.TokenProvider;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 
@@ -52,7 +56,7 @@ public class JwtTokenGeneratorFilter extends OncePerRequestFilter {
     private String tokenPrefix = BEARER_TOKEN_PREFIX;
     /**
      * Set custom predicate to determine if request requires token generation
-     * Default: generates for authenticated requests without existing token
+     * Default: authenticated requests to the {@link #setPaths paths}, /login and /auth/** unless set
      */
     @Setter
     private Predicate<HttpServletRequest> requiresGeneration = this::defaultRequiresGeneration;
@@ -95,13 +99,27 @@ public class JwtTokenGeneratorFilter extends OncePerRequestFilter {
     }
 
     /**
-     * Default logic to determine if request requires token generation
-     * Generate token if authenticated and no token already in response
+     * Paths that get a token by default: the login endpoint and everything under /auth
      */
+    public static final String[] DEFAULT_PATHS = {"/login", "/auth/**"};
+
+    private RequestMatcher pathMatcher = pathMatcher(DEFAULT_PATHS);
+
+    /**
+     * Set the path patterns, such as {@code /auth/**}, of requests that get a token. Not used when a
+     * custom {@link #setRequiresGeneration predicate} is set.
+     */
+    public void setPaths(String... paths) {
+        this.pathMatcher = pathMatcher(paths);
+    }
+
+    private static RequestMatcher pathMatcher(String... paths) {
+        PathPatternRequestMatcher.Builder builder = PathPatternRequestMatcher.withDefaults();
+        return new OrRequestMatcher(Arrays.stream(paths).map(builder::matcher).toArray(RequestMatcher[]::new));
+    }
+
     private boolean defaultRequiresGeneration(HttpServletRequest request) {
-        // Only generate for specific paths (e.g., login endpoint)
-        String requestURI = request.getRequestURI();
-        return requestURI.contains("/login") || requestURI.contains("/auth");
+        return pathMatcher.matches(request);
     }
 
     /**

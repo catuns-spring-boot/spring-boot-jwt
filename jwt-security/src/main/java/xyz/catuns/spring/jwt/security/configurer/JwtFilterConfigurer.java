@@ -40,6 +40,7 @@ public class JwtFilterConfigurer {
     private String generatorExpirationHeader = TOKEN_EXPIRATION_KEY;
     private String generatorTokenPrefix = BEARER_TOKEN_PREFIX;
     private Predicate<HttpServletRequest> generatorPredicate;
+    private String[] generatorPaths;
     private BiConsumer<HttpServletResponse, JwtToken> tokenWriter;
 
     // Exception handler config
@@ -84,6 +85,14 @@ public class JwtFilterConfigurer {
         return this;
     }
 
+    /**
+     * Path patterns, such as {@code /auth/**}, of requests that get a token
+     */
+    public JwtFilterConfigurer generatorPaths(String... paths) {
+        this.generatorPaths = paths;
+        return this;
+    }
+
     public JwtFilterConfigurer generatorPredicate(Predicate<HttpServletRequest> predicate) {
         this.generatorPredicate = predicate;
         return this;
@@ -123,6 +132,9 @@ public class JwtFilterConfigurer {
         filter.setTokenHeaderName(generatorTokenHeader);
         filter.setExpirationHeaderName(generatorExpirationHeader);
         filter.setTokenPrefix(generatorTokenPrefix);
+        if (generatorPaths != null) {
+            filter.setPaths(generatorPaths);
+        }
         if (generatorPredicate != null) {
             filter.setRequiresGeneration(generatorPredicate);
         }
