@@ -159,7 +159,6 @@ class JwtSecurityTest {
                 .andExpect(status().isOk()));
     }
 
-    @Disabled("Suspected bug: the security context is saved in an HTTP session despite STATELESS")
     @Test
     void sessionFromEarlierRequest_doesNotAuthenticateWithoutToken() {
         runner.run(context -> {
@@ -172,7 +171,6 @@ class JwtSecurityTest {
         });
     }
 
-    @Disabled("Suspected bug: the security context is saved in an HTTP session despite STATELESS")
     @Test
     void sessions_areNotCreated() {
         runner.run(context -> {
