@@ -1,0 +1,45 @@
+name: Release Please
+
+# On every push to main, release-please keeps a "chore(release): publish X"
+# pull request up to date with the next version (from conventional commits since
+# the last release) and the CHANGELOG.md entry. Merging that pull request tags
+# vX, creates the GitHub release and publishes X to Maven Central.
+#
+# Force a version with a "Release-As: X.Y.Z" footer in a commit message.
+# Retry a failed publish with Actions -> Maven Central Publish -> Run workflow.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+permissions:
+  contents: write # release commit, tag and GitHub release
+  pull-requests: write # the release pull request
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  # A release created with GITHUB_TOKEN does not trigger other workflows, so
+  # the publish runs here
+  publish:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/maven-central-publish.yml
+    with:
+      version: ${{ needs.release-please.outputs.version }}
+    secrets: inherit

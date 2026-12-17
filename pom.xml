@@ -176,6 +176,9 @@
                         <extensions>true</extensions>
                         <configuration>
                             <publishingServerId>central</publishingServerId>
+                            <!-- A merged release PR ends with the artifacts live on Central -->
+                            <autoPublish>true</autoPublish>
+                            <waitUntil>published</waitUntil>
                             <excludeArtifacts>
                                 <!-- Aggregator only: published POMs are flattened and do not reference it -->
                                 <artifact>spring-boot-jwt</artifact>
