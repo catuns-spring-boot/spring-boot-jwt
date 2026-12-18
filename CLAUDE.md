@@ -4,12 +4,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**spring-boot-jwt** is a Spring Boot 4.2 library for Java 21 that adds stateless JWT authentication
-to servlet applications: a token provider (jjwt), a Spring Security filter chain with token
-validation and generation filters, JSON 401/403 responses, and optional JPA user/role base entities.
-It is core security auto-configuration, published to Maven Central; there is no starter parent.
+**spring-boot-jwt** is a Spring Boot 4.2 library for Java 21: bearer token security for servlet
+applications and the services that call each other. It issues tokens (`TokenIssuer`, signed with an
+HMAC secret or an RSA/EC key), publishes the public keys as a JWK set, and accepts tokens from
+trusted issuers (this service, other services, identity providers) through Spring Security's
+resource server, with problem details for 401/403. It builds on Spring Security 7's
+`JwtEncoder`/`JwtDecoder`; there is no jjwt. Login is the application's job. It is core security
+auto-configuration, published to Maven Central; there is no starter parent.
 
-The Spring Boot 4 migration follows `BOOT_4_MIGRATION_PLAN.md` (1.x on Boot 3.5, in the `1.x` branch; 2.0 on Boot 4.2, on `main`).
+The Spring Boot 4 migration and 2.0 redesign follow `BOOT_4_MIGRATION_PLAN.md` (1.x on Boot 3.5, in
+the `1.x` branch, with the JPA user entities; 2.0 on Boot 4.2, on `main`, without them).
 
 ## Common Commands
 
@@ -29,45 +33,51 @@ Run a suspected-bug test that is `@Disabled` with
 ```
 spring-boot-jwt (root aggregator, not published)
 ├── jwt-dependencies          BOM, and the parent of the other modules
-├── jwt-core                  TokenProvider, SimpleTokenProvider, JwtMetadata (jwt.* base properties)
-├── jwt-domain                @MappedSuperclass UserEntity/RoleEntity/TokenEntity, repositories
-├── jwt-auth                  AuthTokenProvider, UsernamePwdAuthenticationProvider, UserEntityService
-├── jwt-security              filters, JwtSecurityConfigurer (http.with DSL), entry point, handlers
-├── jwt-autoconfigure         auto-configuration, @EnableJwtSecurity, @EnableJwtDomain
+├── jwt-core                  JwtKeys, PemKeys, TokenIssuer, TrustedIssuer(s), ClaimAuthoritiesConverter
+├── jwt-security              JwtSecurityConfigurer (http.with DSL), problem details, JWK set endpoint,
+│                             TrustedIssuersAuthenticationManagerResolver
+├── jwt-autoconfigure         auto-configuration, @EnableJwtSecurity
 └── jwt-spring-boot-starter   the dependency applications add
 ```
 
 ## Auto-configuration
 
 - Listed in `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`:
-  `JwtAutoConfiguration` (token provider), `JwtExceptionHandlers`, `JwtSecurityAutoConfiguration`,
-  `JwtAuthenticationAutoConfiguration`. `jwt.enabled=false` turns them all off.
-- The security and authentication ones are opt-in: `@EnableJwtSecurity` imports
-  `JwtSecurityMarkerConfiguration`, whose marker bean they require. They must stay real
-  auto-configurations (not `@Import`ed): their `@ConditionalOnBean`/`@ConditionalOnMissingBean`
-  need the application's beans and JPA repositories to be registered first.
-- The JWT chain backs off when the application defines any `SecurityFilterChain`, like Boot's
-  default chain. It runs before `ServletWebSecurityAutoConfiguration` (Boot 4's default chain and
-  `@EnableWebSecurity`); authentication runs after `SecurityAutoConfiguration` and
-  `DataJpaRepositoriesAutoConfiguration` (by name: data-jpa stays the application's choice), before
-  `UserDetailsServiceAutoConfiguration`.
-- Boot 4 is modular: `jwt-autoconfigure` depends on `spring-boot-security` and
-  `spring-boot-persistence` (`EntityScanPackages`). Error responses use Jackson 3
-  (`tools.jackson`); jjwt uses `jjwt-gson`, because `jjwt-jackson` needs Jackson 2.
+  `JwtAutoConfiguration` (keys, `TokenIssuer`, `TrustedIssuers`) and `JwtSecurityAutoConfiguration`.
+  `jwt.enabled=false` turns them both off.
+- `JwtKeys` exists only when `jwt.keys.secret` or `jwt.keys.private-key` is set; `TokenIssuer` then
+  needs `jwt.issuer`. A pure resource server sets only `jwt.trust.issuers`.
+- `TrustedIssuers`: this service itself (audience `jwt.issuer`, `authorities` claim), each
+  `jwt.trust.issuers` entry (audiences default to `jwt.issuer`), and the application's
+  `TrustedIssuer` beans. Remote keys (`issuer-uri`, `jwk-set-uri`) are fetched on first use.
+- Security is opt-in: `@EnableJwtSecurity` imports `JwtSecurityMarkerConfiguration`, whose marker
+  bean `JwtSecurityAutoConfiguration` requires. It must stay a real auto-configuration (not
+  `@Import`ed): its `@ConditionalOnMissingBean(SecurityFilterChain.class)` needs the application's
+  beans registered first. It runs before `ServletWebSecurityAutoConfiguration` and Boot's resource
+  server web security (by name).
+- `JwtSecurityConfigurer.jwt()` is not a bean: one new instance per chain. It takes what is not set on
+  it from beans (`TrustedIssuersAuthenticationManagerResolver`, the beans named
+  `jwtAuthenticationEntryPoint`, `jwtAccessDeniedHandler`, `corsConfigurationSource`, and
+  `JwkSetEndpoint`), so `http.with(JwtSecurityConfigurer.jwt(), withDefaults())` works in any chain.
 - The chain is stateless: `JwtSecurityConfigurer.setBuilder` sets `STATELESS`, because `init()` is
   too late (the security context would be saved in an HTTP session).
-- CORS: no cross-origin access unless `jwt.security.cors.allowed-origins` is set. The CORS source is
-  conditional on the bean name `corsConfigurationSource` (Spring MVC's introspector is also a
-  `CorsConfigurationSource`).
-- `@EnableJwtDomain` registers entity scan packages; it also registers the annotated class's
-  package, or the application's own entities would stop being found.
+- CORS: cross-origin requests are rejected unless `jwt.security.cors.allowed-origins` is set. The
+  CORS source is conditional on the bean name `corsConfigurationSource` (Spring MVC's introspector
+  is also a `CorsConfigurationSource`).
+- The JWK set (`/.well-known/jwks.json`) is served by a filter before the bearer token filter, for
+  RSA/EC keys only; an HMAC secret is never published.
+- `SecurityExceptionAdvice` answers `AuthenticationException`/`AccessDeniedException` thrown from
+  controllers with the same 401/403, ahead of catch-all handlers.
+- Boot 4 is modular: `jwt-autoconfigure` depends on `spring-boot-security`. Problem details use
+  Jackson 3 (`tools.jackson`).
 
 ## Properties
 
-`jwt.*` (secret, issuer, expiration, enabled), `jwt.security.*`, `jwt.auth.*`. `jwt.secret` must be
-at least 256 bits; a missing or short one fails startup with `Invalid jwt.secret`.
-`jwt.entity.*` does nothing and is deprecated in `additional-spring-configuration-metadata.json`.
-Fix wrong property names instead of adding aliases.
+`jwt.*` (enabled, issuer, expiration, `keys.*`, `jwks.*`, `trust.*`) and `jwt.security.*`
+(public-paths, `chain.*`, `cors.*`, `problem.*`, `bearer.*`). A missing or short secret, a bad PEM or
+an incomplete trusted issuer fails startup naming the property. Every removed 1.x property is in
+`additional-spring-configuration-metadata.json` at level `error`, with a replacement where there is
+one. Fix wrong property names instead of adding aliases.
 
 ## Tests
 
@@ -75,7 +85,8 @@ Fix wrong property names instead of adding aliases.
   `JwtSecurityTest.RUNNER_CONFIGURATIONS` lists the auto-configurations a web app gets;
   `fullAutoConfiguration_securesTheApplication` checks the real imports file and ordering.
 - `ExceptionHandlerOrderingTest` runs next to spring-boot-base 2.0.0's catch-all handler
-  (test-scoped dependency): token failures must stay 401.
+  (test-scoped dependency): security failures must stay 401/403.
+- `ServiceToServiceTest` starts two real servers: one trusts the other through its JWK set URL.
 - Write a suspected bug as a `@Disabled` test, confirm it fails, then fix it in its own `fix:` commit.
 
 ## Build and publishing

@@ -1,4 +1,2 @@
 xyz.catuns.spring.jwt.autoconfigure.JwtAutoConfiguration
-xyz.catuns.spring.jwt.autoconfigure.exception.JwtExceptionHandlers
 xyz.catuns.spring.jwt.autoconfigure.JwtSecurityAutoConfiguration
-xyz.catuns.spring.jwt.autoconfigure.JwtAuthenticationAutoConfiguration

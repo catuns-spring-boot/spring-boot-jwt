@@ -20,10 +20,6 @@
         </dependency>
         <dependency>
             <groupId>xyz.catuns.spring</groupId>
-            <artifactId>jwt-auth</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>xyz.catuns.spring</groupId>
             <artifactId>jwt-security</artifactId>
         </dependency>
 

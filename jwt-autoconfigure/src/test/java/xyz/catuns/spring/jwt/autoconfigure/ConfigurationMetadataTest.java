@@ -29,19 +29,33 @@ class ConfigurationMetadataTest {
     }
 
     @Test
-    void removedJwtEntityPropertiesAreErrors() throws Exception {
+    void removed1xPropertiesAreErrors() throws Exception {
         List<String> removed = new ArrayList<>();
         for (JsonNode property : metadata().get("properties")) {
             String name = property.get("name").asString();
-            if (!name.startsWith("jwt.entity.")) {
+            JsonNode deprecation = property.get("deprecation");
+            if (deprecation == null) {
                 continue;
             }
-            JsonNode deprecation = property.get("deprecation");
-            assertThat(deprecation).as(name + " deprecation").isNotNull();
             assertThat(deprecation.get("level").asString()).as(name).isEqualTo("error");
             assertThat(deprecation.path("reason").asString()).as(name).isNotBlank();
             removed.add(name);
         }
-        assertThat(removed).containsExactlyInAnyOrder("jwt.entity.enabled", "jwt.entity.packages");
+        assertThat(removed).contains("jwt.secret", "jwt.entity.enabled", "jwt.auth.enabled",
+                "jwt.security.filter.generator", "jwt.security.generation.paths", "jwt.security.validation.header-name");
+    }
+
+    @Test
+    void replacementsExist() throws Exception {
+        List<String> names = new ArrayList<>();
+        for (JsonNode property : metadata().get("properties")) {
+            names.add(property.get("name").asString());
+        }
+        for (JsonNode property : metadata().get("properties")) {
+            String replacement = property.path("deprecation").path("replacement").asString(null);
+            if (replacement != null) {
+                assertThat(names).as(property.get("name").asString()).contains(replacement);
+            }
+        }
     }
 }

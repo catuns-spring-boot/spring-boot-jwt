@@ -34,8 +34,6 @@
     <modules>
         <module>jwt-dependencies</module>
         <module>jwt-core</module>
-        <module>jwt-domain</module>
-        <module>jwt-auth</module>
         <module>jwt-security</module>
         <module>jwt-autoconfigure</module>
         <module>jwt-spring-boot-starter</module>

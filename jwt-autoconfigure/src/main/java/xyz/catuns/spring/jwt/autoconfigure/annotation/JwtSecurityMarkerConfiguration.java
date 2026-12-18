@@ -5,8 +5,8 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * Imported by {@link EnableJwtSecurity}. Its {@link Marker} bean switches on
- * {@code JwtSecurityAutoConfiguration} and {@code JwtAuthenticationAutoConfiguration}, which run as
- * auto-configurations so that their conditions see the application's own beans and repositories.
+ * {@code JwtSecurityAutoConfiguration}, which runs as an auto-configuration so that its conditions
+ * see the application's own beans, such as its own {@code SecurityFilterChain}.
  */
 @Configuration(proxyBeanMethods = false)
 public class JwtSecurityMarkerConfiguration {
