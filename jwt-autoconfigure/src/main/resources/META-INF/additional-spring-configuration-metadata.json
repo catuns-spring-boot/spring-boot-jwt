@@ -1,25 +1,21 @@
 {
   "properties": [
     {
-      "name": "jwt.enabled",
-      "type": "java.lang.Boolean",
-      "defaultValue": true,
-      "description": "Enables all JWT auto-configuration: token provider, security chain, authentication and exception handling."
-    },
-    {
       "name": "jwt.entity.enabled",
       "type": "java.lang.Boolean",
+      "description": "Removed in 2.0: it had no effect.",
       "deprecation": {
-        "level": "warning",
-        "reason": "Has no effect: @EnableJwtDomain alone turns on domain support. To be removed in 2.0."
+        "level": "error",
+        "reason": "Removed: it had no effect. @EnableJwtDomain alone turns on domain support."
       }
     },
     {
       "name": "jwt.entity.packages",
       "type": "java.util.List<java.lang.String>",
+      "description": "Removed in 2.0: it had no effect.",
       "deprecation": {
-        "level": "warning",
-        "reason": "Has no effect: use @EnableJwtDomain(scanPackages = ...). To be removed in 2.0."
+        "level": "error",
+        "reason": "Removed: it had no effect. Use @EnableJwtDomain(scanPackages = ...)."
       }
     }
   ]

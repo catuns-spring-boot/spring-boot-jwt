@@ -1,13 +1,16 @@
 package xyz.catuns.spring.jwt.auth.service;
 
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import org.springframework.security.core.userdetails.UserDetailsService;
 import xyz.catuns.spring.jwt.domain.entity.UserEntity;
 import xyz.catuns.spring.jwt.domain.repository.UserEntityRepository;
 import xyz.catuns.spring.jwt.auth.exception.EmailNotFoundException;
 
-@Slf4j
 public class UserEntityService<E extends UserEntity> implements UserDetailsService {
+
+    private static final Logger log = LoggerFactory.getLogger(UserEntityService.class);
 
     protected final UserEntityRepository<E> userEntityRepository;
 

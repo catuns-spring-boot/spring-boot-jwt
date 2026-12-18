@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test;
 import xyz.catuns.spring.jwt.core.exception.JwtSecurityException;
 import xyz.catuns.spring.jwt.core.exception.TokenValidationException;
 import xyz.catuns.spring.jwt.core.model.JwtToken;
-import xyz.catuns.spring.jwt.core.properties.JwtMetadata;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -41,13 +40,11 @@ class SimpleTokenProviderTest {
         }
 
         @Test
-        void jwtProperties_appliesExpirationAndIssuer() {
-            JwtMetadata props = new JwtMetadata();
-            props.setIssuer("props-issuer");
-            props.setExpiration(Duration.ofMinutes(30));
+        void settings_appliesExpirationAndIssuer() {
+            TokenSettings props = TokenSettings.of("ignored", "props-issuer", Duration.ofMinutes(30));
 
             SimpleTokenProvider<Claims> provider = SimpleTokenProvider.<Claims>builder(SECRET)
-                    .jwtProperties(props)
+                    .settings(props)
                     .build();
 
             assertThat(provider.expiration).isEqualTo(Duration.ofMinutes(30));

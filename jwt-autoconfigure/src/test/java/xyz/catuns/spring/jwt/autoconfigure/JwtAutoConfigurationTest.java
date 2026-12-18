@@ -6,6 +6,7 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.core.ResolvableType;
 import org.springframework.security.core.Authentication;
 import xyz.catuns.spring.jwt.auth.AuthTokenProvider;
+import xyz.catuns.spring.jwt.autoconfigure.properties.JwtProperties;
 import xyz.catuns.spring.jwt.core.provider.TokenProvider;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -61,5 +62,45 @@ class JwtAutoConfigurationTest {
                 .run(context -> assertThat(context)
                         .hasNotFailed()
                         .doesNotHaveBean(AuthTokenProvider.class));
+    }
+
+    @Test
+    void ownTokenProvider_needsNoSecret() {
+        AuthTokenProvider own = new AuthTokenProvider(SECRET, "own", java.time.Duration.ofMinutes(1));
+        runner.withBean("ownTokenProvider", AuthTokenProvider.class, () -> own)
+                .run(context -> assertThat(context).hasNotFailed());
+    }
+
+    @Test
+    void shortSecret_failsEvenWithOwnTokenProvider() {
+        AuthTokenProvider own = new AuthTokenProvider(SECRET, "own", java.time.Duration.ofMinutes(1));
+        runner.withPropertyValues("jwt.secret=too-short")
+                .withBean("ownTokenProvider", AuthTokenProvider.class, () -> own)
+                .run(context -> assertThat(context).getFailure()
+                        .hasStackTraceContaining("Invalid jwt.secret"));
+    }
+
+    @Test
+    void defaults() {
+        runner.withPropertyValues("jwt.secret=" + SECRET).run(context -> {
+            JwtProperties properties = context.getBean(JwtProperties.class);
+            assertThat(properties.enabled()).isTrue();
+            assertThat(properties.issuer()).isNull();
+            assertThat(properties.expiration()).isEqualTo(java.time.Duration.ofHours(10));
+        });
+    }
+
+    @Test
+    void nonPositiveExpiration_failsAtStartupNamingTheProperty() {
+        runner.withPropertyValues("jwt.secret=" + SECRET, "jwt.expiration=0s")
+                .run(context -> assertThat(context).getFailure()
+                        .hasStackTraceContaining("jwt.expiration must be positive"));
+    }
+
+    @Test
+    void toString_hidesTheSecret() {
+        runner.withPropertyValues("jwt.secret=" + SECRET).run(context ->
+                assertThat(context.getBean(JwtProperties.class).toString())
+                        .doesNotContain(SECRET).contains("secret=******"));
     }
 }

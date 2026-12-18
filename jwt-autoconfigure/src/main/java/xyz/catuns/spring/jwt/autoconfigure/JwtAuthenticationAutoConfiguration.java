@@ -1,6 +1,8 @@
 package xyz.catuns.spring.jwt.autoconfigure;
 
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -17,7 +19,7 @@ import org.springframework.security.config.annotation.authentication.configurati
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import xyz.catuns.spring.jwt.auth.properties.JwtAuthProperties;
+import xyz.catuns.spring.jwt.autoconfigure.properties.JwtAuthProperties;
 import xyz.catuns.spring.jwt.auth.provider.UsernamePwdAuthenticationProvider;
 import xyz.catuns.spring.jwt.auth.service.UserEntityService;
 import xyz.catuns.spring.jwt.domain.DomainMetadata;
@@ -26,7 +28,6 @@ import xyz.catuns.spring.jwt.domain.repository.UserEntityRepository;
 /**
  * JWT Authentication Auto-Configuration with domain support
  */
-@Slf4j
 @AutoConfiguration(
         after = SecurityAutoConfiguration.class,
         // by name: spring-boot-data-jpa is the application's choice
@@ -38,6 +39,8 @@ import xyz.catuns.spring.jwt.domain.repository.UserEntityRepository;
 @ConditionalOnClass(AuthenticationManager.class)
 @ConditionalOnProperty(prefix = "jwt.auth", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class JwtAuthenticationAutoConfiguration {
+
+    private static final Logger log = LoggerFactory.getLogger(JwtAuthenticationAutoConfiguration.class);
 
     public JwtAuthenticationAutoConfiguration(JwtAuthProperties properties) {
         log.debug("Registering JwtAuthenticationAutoConfiguration {}", properties);

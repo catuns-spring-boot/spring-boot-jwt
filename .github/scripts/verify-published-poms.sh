@@ -23,13 +23,12 @@ for f in .flattened-pom.xml "${poms[@]}"; do
 done
 
 # Annotation processors belong in maven-compiler-plugin annotationProcessorPaths, never in
-# consumers' dependencies; Lombok may only appear as provided.
+# consumers' dependencies. The library does not use Lombok (removed in 2.0).
 for f in "${poms[@]}"; do
   grep -qE '<artifactId>spring-boot-(configuration|autoconfigure)-processor</artifactId>' "$f" \
     && fail "$f declares an annotation processor as a dependency"
-  sed -n '/<artifactId>lombok<\/artifactId>/,/<\/dependency>/p' "$f" | grep -q '<artifactId>' \
-    && ! sed -n '/<artifactId>lombok<\/artifactId>/,/<\/dependency>/p' "$f" | grep -q '<scope>provided</scope>' \
-    && fail "$f passes Lombok on to consumers: declare it <scope>provided</scope>"
+  grep -q '<artifactId>lombok</artifactId>' "$f" \
+    && fail "$f declares Lombok: the library does not use it"
 done
 
 # Library jars must not ship application config (it would override the consuming app's).

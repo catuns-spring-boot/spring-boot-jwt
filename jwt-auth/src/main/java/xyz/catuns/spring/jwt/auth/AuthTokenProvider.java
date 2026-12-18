@@ -4,7 +4,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.AuthorityUtils;
-import xyz.catuns.spring.jwt.core.properties.JwtMetadata;
+import xyz.catuns.spring.jwt.core.provider.TokenSettings;
 import xyz.catuns.spring.jwt.core.provider.TokenGenerator;
 import xyz.catuns.spring.jwt.core.provider.SimpleTokenProvider;
 import xyz.catuns.spring.jwt.core.provider.TokenValidator;
@@ -51,11 +51,11 @@ public class AuthTokenProvider extends SimpleTokenProvider<Authentication> {
         super(secret, expiration, issuer, customizer, validator);
     }
 
-    public AuthTokenProvider(JwtMetadata properties) {
-        this(properties, defaultTokenGenerator(), defaultTokenValidator());
+    public AuthTokenProvider(TokenSettings settings) {
+        this(settings, defaultTokenGenerator(), defaultTokenValidator());
     }
-    public AuthTokenProvider(JwtMetadata properties, TokenGenerator<Authentication> customizer, TokenValidator<Authentication> validator) {
-        super(properties, customizer, validator);
+    public AuthTokenProvider(TokenSettings settings, TokenGenerator<Authentication> customizer, TokenValidator<Authentication> validator) {
+        super(settings, customizer, validator);
     }
 
 

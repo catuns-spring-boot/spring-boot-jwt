@@ -1,13 +1,13 @@
 package xyz.catuns.spring.jwt.security.filter;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import io.jsonwebtoken.ExpiredJwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
-import lombok.Setter;
-import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -23,9 +23,9 @@ import java.util.function.Predicate;
 import static xyz.catuns.spring.jwt.security.configurer.JwtFilterConfigurer.AUTHORIZATION_KEY;
 import static xyz.catuns.spring.jwt.security.configurer.JwtFilterConfigurer.BEARER_TOKEN_PREFIX;
 
-@Slf4j
-@RequiredArgsConstructor
 public class JwtTokenValidatorFilter extends OncePerRequestFilter {
+
+    private static final Logger log = LoggerFactory.getLogger(JwtTokenValidatorFilter.class);
 
     private final TokenProvider<Authentication> tokenProvider;
 
@@ -34,22 +34,23 @@ public class JwtTokenValidatorFilter extends OncePerRequestFilter {
      *  Set custom header name for JWT token
      *  Default: "Authorization"
      */
-    @Setter
     private String headerName = AUTHORIZATION_KEY;
     /**
      *
      *  Set custom token prefix
      *  Default: "Bearer "
      */
-    @Setter
     private String tokenPrefix = BEARER_TOKEN_PREFIX;
     /**
      *
      *  Set custom predicate to determine if request requires validation
      *  Default: validates all requests with JWT token present
      */
-    @Setter
     private Predicate<HttpServletRequest> requiresValidation = this::defaultRequiresValidation;
+
+    public JwtTokenValidatorFilter(TokenProvider<Authentication> tokenProvider) {
+        this.tokenProvider = tokenProvider;
+    }
 
 
     @Override
@@ -121,5 +122,17 @@ public class JwtTokenValidatorFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         return SecurityContextHolder.getContext().getAuthentication() != null;
+    }
+
+    public void setHeaderName(String headerName) {
+        this.headerName = headerName;
+    }
+
+    public void setTokenPrefix(String tokenPrefix) {
+        this.tokenPrefix = tokenPrefix;
+    }
+
+    public void setRequiresValidation(Predicate<HttpServletRequest> requiresValidation) {
+        this.requiresValidation = requiresValidation;
     }
 }
