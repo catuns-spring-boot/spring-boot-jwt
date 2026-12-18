@@ -2,65 +2,56 @@ package xyz.catuns.spring.jwt.autoconfigure;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import tools.jackson.databind.ObjectMapper;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
-import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
-import xyz.catuns.spring.jwt.autoconfigure.annotation.JwtSecurityMarkerConfiguration;
-import org.springframework.boot.autoconfigure.condition.*;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.AuthenticationEntryPoint;
-import org.springframework.security.web.DefaultSecurityFilterChain;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import org.springframework.web.servlet.HandlerExceptionResolver;
+import tools.jackson.databind.ObjectMapper;
+import xyz.catuns.spring.jwt.autoconfigure.annotation.JwtSecurityMarkerConfiguration;
+import xyz.catuns.spring.jwt.autoconfigure.properties.JwtProperties;
 import xyz.catuns.spring.jwt.autoconfigure.properties.JwtSecurityProperties;
+import xyz.catuns.spring.jwt.core.key.JwtKeys;
+import xyz.catuns.spring.jwt.core.trust.TrustedIssuers;
 import xyz.catuns.spring.jwt.security.OrderedSecurityFilterChain;
-import xyz.catuns.spring.jwt.core.provider.TokenProvider;
-import xyz.catuns.spring.jwt.security.exception.handler.JwtAccessDeniedHandler;
-import xyz.catuns.spring.jwt.security.exception.handler.JwtAuthenticationEntryPoint;
-import xyz.catuns.spring.jwt.security.configurer.JwtExceptionHandlingConfigurer;
-import xyz.catuns.spring.jwt.security.configurer.JwtFilterConfigurer;
+import xyz.catuns.spring.jwt.security.authentication.TrustedIssuersAuthenticationManagerResolver;
 import xyz.catuns.spring.jwt.security.configurer.JwtSecurityConfigurer;
+import xyz.catuns.spring.jwt.security.jwks.JwkSetEndpoint;
+import xyz.catuns.spring.jwt.security.problem.ProblemAccessDeniedHandler;
+import xyz.catuns.spring.jwt.security.problem.ProblemAuthenticationEntryPoint;
+import xyz.catuns.spring.jwt.security.problem.ProblemResponses;
+import xyz.catuns.spring.jwt.security.problem.SecurityExceptionAdvice;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * <h1>JWT Security Auto-Configuration</h1>
- *
- * <p>
- * Conditionally configures:
- * <ul>
- *      <li>Security filter chain</li>
- *      <li>Filter configurer</li>
- *      <li>Exception handling</li>
- *      <li>CORS</li>
- * </ul>
- * Only applies when:
- * <ul>
- *      <li>This is a web application</li>
- *      <li>Spring Security is on classpath</li>
- *      <li>JWT security is enabled via properties</li>
- *      <li>JwtUtil bean exists</li>
- * </ul>
- * </p>
+ * Bearer token security for servlet applications annotated with {@code @EnableJwtSecurity}: the
+ * beans {@link JwtSecurityConfigurer} picks up, and a default chain that backs off when the
+ * application defines its own {@link SecurityFilterChain}.
  */
-@AutoConfiguration(after = JwtAutoConfiguration.class, before = ServletWebSecurityAutoConfiguration.class)
+@AutoConfiguration(after = JwtAutoConfiguration.class, before = ServletWebSecurityAutoConfiguration.class,
+        beforeName = "org.springframework.boot.security.oauth2.server.resource.autoconfigure.web.OAuth2ResourceServerWebSecurityAutoConfiguration")
 @ConditionalOnBean(JwtSecurityMarkerConfiguration.Marker.class)
 @EnableConfigurationProperties(JwtSecurityProperties.class)
 @ConditionalOnProperty(prefix = "jwt", name = "enabled", havingValue = "true", matchIfMissing = true)
-@ConditionalOnWebApplication
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @ConditionalOnClass(HttpSecurity.class)
 @ConditionalOnProperty(prefix = "jwt.security", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class JwtSecurityAutoConfiguration {
@@ -74,168 +65,93 @@ public class JwtSecurityAutoConfiguration {
         log.debug("Registering JwtSecurityAutoConfiguration {}", properties);
     }
 
-    /**
-     * Default JWT authentication entry point
-     * Handles 401 Unauthorized responses
-     */
     @Bean
-    @ConditionalOnMissingBean(name = "jwtAuthenticationEntryPoint")
-    public AuthenticationEntryPoint jwtAuthenticationEntryPoint(ObjectMapper objectMapper) {
-        log.debug("Registering AuthenticationEntryPoint");
-        return new JwtAuthenticationEntryPoint(objectMapper, properties.exception());
+    @ConditionalOnMissingBean
+    public ProblemResponses jwtProblemResponses(ObjectMapper objectMapper) {
+        return new ProblemResponses(objectMapper, properties.problem().includeMessage());
     }
 
-    /**
-     * Default JWT access denied handler
-     * Handles 403 Forbidden responses
-     */
-    @Bean
-    @ConditionalOnMissingBean(name = "jwtAccessDeniedHandler")
-    public AccessDeniedHandler jwtAccessDeniedHandler(ObjectMapper objectMapper) {
-        log.debug("Registering AccessDeniedHandler");
-        return new JwtAccessDeniedHandler(objectMapper, properties.exception());
+    @Bean(JwtSecurityConfigurer.ENTRY_POINT_BEAN_NAME)
+    @ConditionalOnMissingBean(name = JwtSecurityConfigurer.ENTRY_POINT_BEAN_NAME)
+    public AuthenticationEntryPoint jwtAuthenticationEntryPoint(ProblemResponses problems) {
+        return new ProblemAuthenticationEntryPoint(problems);
     }
 
-    /**
-     * Default CORS configuration source
-     */
+    @Bean(JwtSecurityConfigurer.ACCESS_DENIED_HANDLER_BEAN_NAME)
+    @ConditionalOnMissingBean(name = JwtSecurityConfigurer.ACCESS_DENIED_HANDLER_BEAN_NAME)
+    public AccessDeniedHandler jwtAccessDeniedHandler(ProblemResponses problems) {
+        return new ProblemAccessDeniedHandler(problems);
+    }
+
+    /** Ahead of catch-all exception handlers, which would turn security failures into 500. */
     @Bean
+    @Order(Ordered.HIGHEST_PRECEDENCE + 100)
+    @ConditionalOnMissingBean
+    public SecurityExceptionAdvice jwtSecurityExceptionAdvice(AuthenticationEntryPoint jwtAuthenticationEntryPoint,
+                                                              AccessDeniedHandler jwtAccessDeniedHandler) {
+        return new SecurityExceptionAdvice(jwtAuthenticationEntryPoint, jwtAccessDeniedHandler);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public BearerTokenResolver bearerTokenResolver() {
+        DefaultBearerTokenResolver resolver = new DefaultBearerTokenResolver();
+        resolver.setBearerTokenHeaderName(properties.bearer().headerName());
+        return resolver;
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public TrustedIssuersAuthenticationManagerResolver trustedIssuersAuthenticationManagerResolver(TrustedIssuers issuers) {
+        log.debug("Accepting tokens from {}", issuers);
+        return new TrustedIssuersAuthenticationManagerResolver(issuers);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    @ConditionalOnBean(JwtKeys.class)
+    @ConditionalOnProperty(prefix = "jwt.jwks", name = "enabled", havingValue = "true", matchIfMissing = true)
+    public JwkSetEndpoint jwkSetEndpoint(JwtKeys keys, JwtProperties jwtProperties) {
+        // An HMAC secret is never published: there is nothing to serve
+        return keys.isAsymmetric() ? new JwkSetEndpoint(jwtProperties.jwks().path(), keys.publicJwkSet()) : null;
+    }
+
+    /** No cross-origin access unless {@code jwt.security.cors.allowed-origins} is set. */
+    @Bean(JwtSecurityConfigurer.CORS_CONFIGURATION_SOURCE_BEAN_NAME)
     // By name, as Spring Security looks it up: Spring MVC's HandlerMappingIntrospector is a CorsConfigurationSource too
-    @ConditionalOnMissingBean(name = "corsConfigurationSource")
+    @ConditionalOnMissingBean(name = JwtSecurityConfigurer.CORS_CONFIGURATION_SOURCE_BEAN_NAME)
     @ConditionalOnProperty(prefix = "jwt.security.cors", name = "enabled", havingValue = "true", matchIfMissing = true)
-    public CorsConfigurationSource corsConfigurationSource(JwtSecurityProperties properties) {
-        if (!properties.cors().enabled()) {
-            return request -> null;
-        }
-        log.debug("Registering CorsConfigurationSource");
+    public CorsConfigurationSource corsConfigurationSource() {
         JwtSecurityProperties.Cors cors = properties.cors();
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-
-        // No allowed origins, no cross-origin access: browsers get no Access-Control-Allow-Origin
-        if (cors.allowedOrigins().isEmpty()) {
-            return source;
-        }
-
         CorsConfiguration config = new CorsConfiguration();
+        // No allowed origins: cross-origin requests are rejected with 403; same-origin ones are not CORS requests
         config.setAllowedOrigins(cors.allowedOrigins());
-
         config.setAllowedMethods(cors.allowedMethods());
-
-        if (!cors.allowedHeaders().isEmpty()) {
-            config.setAllowedHeaders(cors.allowedHeaders());
-        } else {
-            config.setAllowedHeaders(List.of("*"));
-        }
-
-        // Let browser clients read the token that the generator filter writes
-        config.setExposedHeaders(List.of(
-                properties.generation().headerName(),
-                properties.generation().expirationHeaderName()));
+        config.setAllowedHeaders(cors.allowedHeaders().isEmpty() ? List.of("*") : cors.allowedHeaders());
         config.setAllowCredentials(cors.allowCredentials());
         config.setMaxAge(cors.maxAge());
-
         source.registerCorsConfiguration("/**", config);
         return source;
     }
 
-    /**
-     * Default JWT Filter configurer
-     */
-    @Bean
-    @ConditionalOnMissingBean(JwtFilterConfigurer.class)
-    public JwtFilterConfigurer filterConfigurer(
-            TokenProvider<Authentication> tokenProvider,
-            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver
-    ) {
-        log.debug("Registering JwtFilterConfigurer");
-        return new JwtFilterConfigurer(tokenProvider)
-                .validatorHeaderName(properties.validation().headerName())
-                .validatorTokenPrefix(properties.validation().tokenPrefix())
-                .generatorTokenHeader(properties.generation().headerName())
-                .generatorTokenPrefix(properties.generation().tokenPrefix())
-                .generatorExpirationHeader(properties.generation().expirationHeaderName())
-                .generatorPaths(properties.generation().paths().toArray(String[]::new))
-                .exceptionResolver(resolver);
-    }
-
-    /**
-     * Default JWT exception handling configurer
-     */
-    @Bean
-    @ConditionalOnMissingBean(JwtExceptionHandlingConfigurer.class)
-    public JwtExceptionHandlingConfigurer JwtExceptionHandlingConfigurer(
-            AccessDeniedHandler jwtAccessDeniedHandler,
-            AuthenticationEntryPoint jwtAuthenticationEntryPoint
-    ) {
-        log.debug("Registering JwtExceptionHandlingConfigurer");
-        return new JwtExceptionHandlingConfigurer()
-                .settings(properties.exception())
-                .accessDeniedHandler(jwtAccessDeniedHandler)
-                .authenticationEntryPoint(jwtAuthenticationEntryPoint);
-    }
-
-    /**
-     * Default JwtSecurityConfigurer
-     */
-    @Bean
-    @ConditionalOnMissingBean(JwtSecurityConfigurer.class)
-    public JwtSecurityConfigurer defaultJwtSecurityConfigurer() {
-        return JwtSecurityConfigurer.jwt();
-    }
-    /**
-     * Default JWT Security Filter Chain
-     */
     @Bean
     @ConditionalOnMissingBean(SecurityFilterChain.class)
-    @ConditionalOnProperty(prefix = "jwt.security.filter", name = "enabled", havingValue = "true", matchIfMissing = true)
-    public SecurityFilterChain jwtSecurityFilterChain(
-            HttpSecurity http,
-            JwtFilterConfigurer filterConfigurer,
-            JwtExceptionHandlingConfigurer exceptionConfigurer,
-            JwtSecurityConfigurer jwtSecurityConfigurer,
-            @Qualifier("corsConfigurationSource") ObjectProvider<CorsConfigurationSource> corsConfigurationSource
-    ) throws Exception {
-
-        log.debug("Registering SecurityFilterChain");
-        // Apply JWT configurer
-        http.with(jwtSecurityConfigurer, jwt -> {
-            jwt.exceptionConfigurer(() -> exceptionConfigurer);
-            jwt.filterConfigurer(() -> filterConfigurer);
-
-            if (!properties.filter().validator()) {
-                jwt.disableValidator();
-            }
-            if (!properties.filter().generator()) {
-                jwt.disableGenerator();
-            }
-            if (!properties.filter().exceptionHandler()) {
-                jwt.disableExceptionHandler();
-            }
-        });
-
-
-        if (properties.cors().enabled()) {
-            // Not created when jwt.security.cors.enabled=false, so looked up only when needed
-            http.cors(cors -> cors
-                    .configurationSource(corsConfigurationSource.getObject()));
-        } else {
-            http.cors(AbstractHttpConfigurer::disable);
+    @ConditionalOnProperty(prefix = "jwt.security.chain", name = "enabled", havingValue = "true", matchIfMissing = true)
+    public SecurityFilterChain jwtSecurityFilterChain(HttpSecurity http, JwtProperties jwtProperties) {
+        JwtSecurityConfigurer jwt = JwtSecurityConfigurer.jwt();
+        if (!properties.cors().enabled()) {
+            jwt.withoutCors();
         }
+        http.with(jwt, Customizer.withDefaults());
 
-        http.csrf(AbstractHttpConfigurer::disable);
-
+        List<String> publicPaths = new ArrayList<>(properties.publicPaths());
         http.authorizeHttpRequests(auth -> {
-            List<String> publicPaths = properties.publicPaths();
             if (!publicPaths.isEmpty()) {
                 auth.requestMatchers(publicPaths.toArray(String[]::new)).permitAll();
             }
             auth.anyRequest().authenticated();
         });
-
-        DefaultSecurityFilterChain chain = http.build();
-        int order = properties.filter().order();
-        return new OrderedSecurityFilterChain(chain, order);
+        return new OrderedSecurityFilterChain(http.build(), properties.chain().order());
     }
-
-
 }

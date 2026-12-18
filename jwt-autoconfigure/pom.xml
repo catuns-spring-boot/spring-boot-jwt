@@ -31,15 +31,6 @@
         </dependency>
         <dependency>
             <groupId>xyz.catuns.spring</groupId>
-            <artifactId>jwt-domain</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>xyz.catuns.spring</groupId>
-            <artifactId>jwt-auth</artifactId>
-            <optional>true</optional>
-        </dependency>
-        <dependency>
-            <groupId>xyz.catuns.spring</groupId>
             <artifactId>jwt-security</artifactId>
             <optional>true</optional>
         </dependency>
@@ -48,14 +39,10 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-autoconfigure</artifactId>
         </dependency>
-        <!-- Boot 4 modules: security auto-configuration ordering, entity scan packages -->
+        <!-- Boot 4 module: security auto-configuration ordering -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-security</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-persistence</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.security</groupId>
@@ -84,16 +71,6 @@
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-test</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-jpa</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>com.h2database</groupId>
-            <artifactId>h2</artifactId>
             <scope>test</scope>
         </dependency>
         <!-- The released 3.x catch-all handler, to check 401/403 survive next to it -->
