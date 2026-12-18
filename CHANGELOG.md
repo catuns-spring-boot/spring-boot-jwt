@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.0.0](https://github.com/catuns-spring-boot/spring-boot-jwt/compare/v1.0.5...v2.0.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* JwtMetadata is replaced by TokenSettings (SimpleTokenProvider/AuthTokenProvider constructors, builder(settings), Builder.settings instead of jwtProperties). The properties classes moved to xyz.catuns.spring.jwt.autoconfigure.properties and are records (accessors such as cors().allowedOrigins(), lists instead of arrays). JwtAuthenticationEntryPoint, JwtAccessDeniedHandler and JwtExceptionHandlingConfigurer.settings take ErrorResponseSettings. JwtDomainProperties and jwt.entity.* are removed.
+* requires Spring Boot 4.2. Applications on Spring Boot 3 stay on 1.0.x. JwtAuthenticationEntryPoint, JwtAccessDeniedHandler and JwtExceptionHandlingConfigurer take a Jackson 3 tools.jackson ObjectMapper. Path patterns (jwt.security.public-paths and others) are matched by Spring Security 7's PathPatternRequestMatcher.
+
+### Features
+
+* jwt.* configuration properties as records ([63e2f0e](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/63e2f0e9ab5bfcbc5dfeb45c5ac73de6a8c6e3af))
+* upgrade to Spring Boot 4.2.0 ([74d1c8b](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/74d1c8b653c84d43514eef16af43d13568cece1d))
+
 ## 1.0.5 (2026-12-17)
 
 
