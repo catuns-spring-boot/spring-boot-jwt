@@ -96,6 +96,19 @@ class AuthenticationEventsTest {
         });
     }
 
+    /** An issuer that is a name, not a URL, such as spring.application.name: iss is a StringOrURI. */
+    @Test
+    void success_withAPlainNameIssuer() {
+        runner.withPropertyValues("jwt.issuer=orders").run(context -> {
+            Observability observability = context.getBean(Observability.class);
+            String token = new TokenIssuer(JwtKeys.secret(Keys.SECRET, null), "orders", Duration.ofMinutes(5))
+                    .issue(TokenRequest.of("alice", List.of())).value();
+            mockMvc(context).perform(get("/api/hello").header("Authorization", bearer(token)))
+                    .andExpect(status().isOk());
+            assertThat(((JwtAuthenticationSuccessEvent) observability.events.getFirst()).getIssuer()).isEqualTo("orders");
+        });
+    }
+
     @Test
     void failures_haveTheirReason() {
         runner.withPropertyValues("jwt.trust.issuers[0].issuer=https://billing.internal",
