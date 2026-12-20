@@ -12,12 +12,16 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ConfigurationCondition;
 import org.springframework.context.annotation.Conditional;
+import org.springframework.core.convert.converter.Converter;
 import org.springframework.core.io.Resource;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.oauth2.jwt.Jwt;
 import xyz.catuns.spring.jwt.autoconfigure.properties.JwtProperties;
 import xyz.catuns.spring.jwt.core.key.JwtKeys;
 import xyz.catuns.spring.jwt.core.key.PemKeys;
 import xyz.catuns.spring.jwt.core.token.JwtClaimsCustomizer;
 import xyz.catuns.spring.jwt.core.token.TokenIssuer;
+import xyz.catuns.spring.jwt.core.trust.AuthoritiesPreset;
 import xyz.catuns.spring.jwt.core.trust.ClaimAuthoritiesConverter;
 import xyz.catuns.spring.jwt.core.trust.TrustedIssuer;
 import xyz.catuns.spring.jwt.core.trust.TrustedIssuers;
@@ -26,6 +30,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -98,7 +103,7 @@ public class JwtAutoConfiguration {
             issuers.add(TrustedIssuer.builder(properties.issuer())
                     .keys(ownKeys)
                     .audiences(List.of(properties.issuer()))
-                    .authorities(ClaimAuthoritiesConverter.AUTHORITIES)
+                    .authorities(AuthoritiesPreset.AUTHORITIES.converter())
                     .build());
         }
         for (JwtProperties.Issuer issuer : properties.trust().issuers()) {
@@ -151,10 +156,14 @@ public class JwtAutoConfiguration {
         }
     }
 
-    private static ClaimAuthoritiesConverter authorities(JwtProperties.Authorities authorities) {
-        String claim = authorities.claim() == null ? "scope" : authorities.claim();
-        String prefix = authorities.prefix() != null ? authorities.prefix() : claim.equals("scope") ? "SCOPE_" : "";
-        return new ClaimAuthoritiesConverter(claim, prefix);
+    private static Converter<Jwt, Collection<GrantedAuthority>> authorities(JwtProperties.Authorities authorities) {
+        if (authorities.claim() != null) {
+            String prefix = authorities.prefix() != null ? authorities.prefix()
+                    : authorities.claim().equals("scope") ? "SCOPE_" : "";
+            return new ClaimAuthoritiesConverter(authorities.claim(), prefix);
+        }
+        AuthoritiesPreset preset = authorities.preset() == null ? AuthoritiesPreset.SCOPE : authorities.preset();
+        return preset.converter(authorities.clientId());
     }
 
     private static String read(Resource resource) {
