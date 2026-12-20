@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.ClientHttpRequestInterceptor;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository;
 import org.springframework.web.client.RestClient;
 import xyz.catuns.spring.jwt.autoconfigure.properties.JwtClientProperties;
 import xyz.catuns.spring.jwt.client.ApiKeyInterceptor;
@@ -20,6 +21,7 @@ import xyz.catuns.spring.jwt.client.JwtClients;
 import xyz.catuns.spring.jwt.client.JwtClientsHttpServiceGroupConfigurer;
 import xyz.catuns.spring.jwt.client.ServiceTokenInterceptor;
 import xyz.catuns.spring.jwt.client.ServiceTokenProvider;
+import xyz.catuns.spring.jwt.client.TokenRelayInterceptors;
 import xyz.catuns.spring.jwt.core.token.TokenIssuer;
 
 import java.time.Clock;
@@ -34,7 +36,10 @@ import java.util.Map;
  */
 @AutoConfiguration(after = JwtAutoConfiguration.class, afterName = {
         "org.springframework.boot.restclient.autoconfigure.RestClientAutoConfiguration",
-        "org.springframework.boot.security.oauth2.client.autoconfigure.OAuth2ClientAutoConfiguration"})
+        "org.springframework.boot.security.oauth2.client.autoconfigure.OAuth2ClientAutoConfiguration",
+        // Its OAuth2AuthorizedClientRepository, for token relay; JwtBffAutoConfiguration runs before it
+        "org.springframework.boot.security.oauth2.client.autoconfigure.servlet.OAuth2ClientWebSecurityAutoConfiguration",
+        "xyz.catuns.spring.jwt.autoconfigure.JwtBffAutoConfiguration"})
 @ConditionalOnClass({JwtClients.class, RestClient.class})
 @ConditionalOnProperty(prefix = "jwt", name = "enabled", havingValue = "true", matchIfMissing = true)
 @EnableConfigurationProperties(JwtClientProperties.class)
@@ -44,12 +49,14 @@ public class JwtClientAutoConfiguration {
     @ConditionalOnMissingBean
     public JwtClients jwtClients(JwtClientProperties properties, ObjectProvider<TokenIssuer> issuer,
                                  ObjectProvider<ClientCredentialsInterceptors> clientCredentials,
+                                 ObjectProvider<TokenRelayInterceptors> tokenRelay,
                                  ObjectProvider<RestClient.Builder> builders, ObjectProvider<Clock> clock) {
         Map<String, JwtClients.Client> clients = new LinkedHashMap<>();
         properties.registrations().forEach((name, registration) -> {
             try {
                 clients.put(name, new JwtClients.Client(
-                        interceptor(name, registration, issuer, clientCredentials, clock), registration.baseUrl()));
+                        interceptor(name, registration, issuer, clientCredentials, tokenRelay, clock),
+                        registration.baseUrl()));
             } catch (IllegalArgumentException ex) {
                 throw new IllegalStateException("Invalid jwt.client.registrations." + name + ": " + ex.getMessage(), ex);
             }
@@ -66,6 +73,7 @@ public class JwtClientAutoConfiguration {
     private static ClientHttpRequestInterceptor interceptor(String name, JwtClientProperties.Registration registration,
                                                             ObjectProvider<TokenIssuer> issuer,
                                                             ObjectProvider<ClientCredentialsInterceptors> clientCredentials,
+                                                            ObjectProvider<TokenRelayInterceptors> tokenRelay,
                                                             ObjectProvider<Clock> clock) {
         if (registration.type() != JwtClientProperties.Type.API_KEY && registration.apiKey() != null) {
             throw new IllegalArgumentException("api-key is only read by type api-key");
@@ -103,6 +111,18 @@ public class JwtClientAutoConfiguration {
                 }
                 yield new ApiKeyInterceptor(registration.headerName(), registration.apiKey());
             }
+            case TOKEN_RELAY -> {
+                if (registration.audience() != null || !registration.scopes().isEmpty()) {
+                    throw new IllegalArgumentException("audience and scopes are not read by type token-relay: "
+                            + "the login registration's scopes apply");
+                }
+                TokenRelayInterceptors interceptors = tokenRelay.getIfAvailable();
+                if (interceptors == null) {
+                    throw new IllegalArgumentException("token-relay needs spring-boot-starter-security-oauth2-client, "
+                            + "a spring.security.oauth2.client.registration and a servlet web application");
+                }
+                yield interceptors.interceptor(registration.registrationId() == null ? name : registration.registrationId());
+            }
         };
     }
 
@@ -116,6 +136,15 @@ public class JwtClientAutoConfiguration {
         ClientCredentialsInterceptors jwtClientCredentialsInterceptors(ClientRegistrationRepository registrations,
                                                                        OAuth2AuthorizedClientService authorizedClients) {
             return new ClientCredentialsInterceptors(registrations, authorizedClients);
+        }
+
+        @Bean
+        @ConditionalOnMissingBean
+        @ConditionalOnClass(name = "jakarta.servlet.http.HttpServletRequest")
+        @ConditionalOnBean({ClientRegistrationRepository.class, OAuth2AuthorizedClientRepository.class})
+        TokenRelayInterceptors jwtTokenRelayInterceptors(ClientRegistrationRepository registrations,
+                                                         OAuth2AuthorizedClientRepository authorizedClients) {
+            return new TokenRelayInterceptors(registrations, authorizedClients);
         }
     }
 }

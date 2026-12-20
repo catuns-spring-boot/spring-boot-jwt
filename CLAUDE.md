@@ -44,6 +44,8 @@ spring-boot-jwt (root aggregator, not published)
 ├── jwt-login                 /auth/token, /auth/refresh, /auth/logout (LoginEndpointFilter via a
 │                             JwtSecurityExtension), RefreshTokens (rotation, reuse revokes the family),
 │                             stores in memory or JDBC (schema.sql), revocation by jti
+├── jwt-bff                   BffSecurityConfigurer: oauth2Login (PKCE), session cookie, csrf.spa(),
+│                             401/403 problems, GET /bff/user, POST /bff/logout (JSON, OIDC logout_url)
 ├── jwt-autoconfigure         auto-configuration, @EnableJwtSecurity
 ├── jwt-spring-boot-starter   the dependency applications add
 └── jwt-test                  test scope for applications: TestTokens (bean, own TokenIssuer), TestIssuer
@@ -54,7 +56,7 @@ spring-boot-jwt (root aggregator, not published)
 
 - Listed in `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`:
   `JwtAutoConfiguration` (keys, `TokenIssuer`, `TrustedIssuers`), `JwtSecurityAutoConfiguration` and
-  `JwtClientAutoConfiguration` and `JwtLoginAutoConfiguration`.
+  `JwtClientAutoConfiguration`, `JwtLoginAutoConfiguration` and `JwtBffAutoConfiguration`.
   `jwt.enabled=false` turns them both off.
 - `JwtKeys` exists only when `jwt.keys.secret` or `jwt.keys.private-key` is set; `TokenIssuer` then
   needs `jwt.issuer`. A pure resource server sets only `jwt.trust.issuers`.
@@ -99,6 +101,12 @@ spring-boot-jwt (root aggregator, not published)
   bean. `jwt.login.store=auto` uses JDBC with a DataSource, memory otherwise (with a warning); the
   JDBC tables are checked at startup unless `jwt.login.jdbc.initialize-schema=true` creates them.
   Every rejected credential gets the same 401 detail; only a missing one differs.
+- BFF (jwt-bff on the classpath and `spring.security.oauth2.client` registrations): its own chain
+  `jwtBffSecurityFilterChain` (not stateless, CSRF on), before Boot's OAuth2 client web security and
+  the JWT chain, which then backs off. Users' tokens are in their sessions
+  (`HttpSessionOAuth2AuthorizedClientRepository`). `token-relay` clients send the logged-in user's
+  access token, refreshed when needed; `JwtClientAutoConfiguration` runs after the BFF and Boot's
+  OAuth2 client web security for that repository.
 - `SecurityExceptionAdvice` answers `AuthenticationException`/`AccessDeniedException` thrown from
   controllers with the same 401/403, ahead of catch-all handlers.
 - Clients: `jwt.client.registrations.<name>` builds `JwtClients`. `service-token` (the default)
@@ -112,7 +120,7 @@ spring-boot-jwt (root aggregator, not published)
 ## Properties
 
 `jwt.*` (enabled, issuer, expiration, `keys.*`, `jwks.*`, `trust.*`) and `jwt.security.*`
-(public-paths, `chain.*`, `cors.*`, `problem.*`, `bearer.*`, `api-keys.*`), `jwt.client.registrations.*` and `jwt.login.*`. A missing or short secret, a bad PEM or
+(public-paths, `chain.*`, `cors.*`, `problem.*`, `bearer.*`, `api-keys.*`), `jwt.client.registrations.*`, `jwt.login.*` and `jwt.bff.*`. A missing or short secret, a bad PEM or
 an incomplete trusted issuer fails startup naming the property. Every removed 1.x property is in
 `additional-spring-configuration-metadata.json` at level `error`, with a replacement where there is
 one. Fix wrong property names instead of adding aliases.
@@ -132,6 +140,9 @@ one. Fix wrong property names instead of adding aliases.
   `@TestConfiguration` is not picked up with explicit `classes`: `@Import` it.
 - jwt-login and H2 are on jwt-autoconfigure's test classpath: tests with the full
   auto-configuration and no users set `jwt.login.enabled=false`; `LoginTest` covers login.
+- `BffTest`: spring-security-test's `csrf()` sends a masked `X-CSRF-TOKEN`, not what an SPA sends;
+  use `xsrf(mvc)` (the `XSRF-TOKEN` cookie back as cookie and `X-XSRF-TOKEN`). `oidcLogin()` has its
+  own registration unless given one.
 - Write a suspected bug as a `@Disabled` test, confirm it fails, then fix it in its own `fix:` commit.
 
 ## Build and publishing
