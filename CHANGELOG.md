@@ -2,37 +2,57 @@
 
 ## [2.0.0](https://github.com/catuns-spring-boot/spring-boot-jwt/compare/v1.0.5...v2.0.0) (2026-12-20)
 
+A redesign on Spring Boot 4.2: bearer token security for servlet applications and the services that call each other, on Spring Security 7's resource server. See [MIGRATION.md](https://github.com/catuns-spring-boot/spring-boot-jwt/blob/v2.0.0/MIGRATION.md) to upgrade from 1.x; applications on Spring Boot 3 stay on 1.0.x (branch `1.x`).
 
 ### ⚠ BREAKING CHANGES
 
-* jwt-domain and jwt-auth are removed (the JPA user entities stay on 1.x; define a UserDetailsService). jjwt, TokenProvider, AuthTokenProvider, the token generator filter, JwtFilterConfigurer and JwtExceptionHandlingConfigurer are removed: issue tokens with TokenIssuer. jwt.secret is now jwt.keys.secret, and jwt.issuer is required to issue tokens. Tokens carry aud and are rejected when it does not name this service. jwt.expiration defaults to 1h. 401/403 bodies are problem details, without the exception message unless jwt.security.problem.include-message is set.
-* JwtMetadata is replaced by TokenSettings (SimpleTokenProvider/AuthTokenProvider constructors, builder(settings), Builder.settings instead of jwtProperties). The properties classes moved to xyz.catuns.spring.jwt.autoconfigure.properties and are records (accessors such as cors().allowedOrigins(), lists instead of arrays). JwtAuthenticationEntryPoint, JwtAccessDeniedHandler and JwtExceptionHandlingConfigurer.settings take ErrorResponseSettings. JwtDomainProperties and jwt.entity.* are removed.
-* requires Spring Boot 4.2. Applications on Spring Boot 3 stay on 1.0.x. JwtAuthenticationEntryPoint, JwtAccessDeniedHandler and JwtExceptionHandlingConfigurer take a Jackson 3 tools.jackson ObjectMapper. Path patterns (jwt.security.public-paths and others) are matched by Spring Security 7's PathPatternRequestMatcher.
+* **Requirements:** Spring Boot 4.2, Spring Security 7, Java 21 and Jackson 3 (`tools.jackson`). Path patterns are matched by Spring Security 7's `PathPatternRequestMatcher` ([#9](https://github.com/catuns-spring-boot/spring-boot-jwt/pull/9)).
+* **Removed modules:** `jwt-domain` and `jwt-auth` are removed, with the JPA user entities (`UserEntity`, `RoleEntity`, `UserEntityRepository`) and `@EnableJwtSecurity(userEntityClass = ...)`. Load users with a `UserDetailsService` and add `jwt-login`, or log them in yourself ([#13](https://github.com/catuns-spring-boot/spring-boot-jwt/pull/13)).
+* **Removed token classes:** jjwt, `TokenProvider`, `SimpleTokenProvider`, `AuthTokenProvider`, `JwtMetadata`, the token generator filter, `JwtFilterConfigurer` and `JwtExceptionHandlingConfigurer` are removed. Issue tokens with `TokenIssuer`, and secure chains with `http.with(JwtSecurityConfigurer.jwt(), withDefaults())` ([#13](https://github.com/catuns-spring-boot/spring-boot-jwt/pull/13)).
+* **Properties:**
+  * `jwt.secret` is now `jwt.keys.secret`.
+  * `jwt.security.filter.*` is now `jwt.security.chain.*`.
+  * `jwt.security.exception.include-message` is now `jwt.security.problem.include-message`, and defaults to `false`.
+  * `jwt.security.validation.header-name` is now `jwt.security.bearer.header-name`.
+  * `jwt.security.generation.*`, `jwt.entity.*` and `jwt.auth.*` are removed.
+  * IDEs flag every removed property, with its replacement where there is one.
+  * The properties classes are records in `xyz.catuns.spring.jwt.autoconfigure.properties`.
+  * No Lombok ([#12](https://github.com/catuns-spring-boot/spring-boot-jwt/pull/12), [#13](https://github.com/catuns-spring-boot/spring-boot-jwt/pull/13)).
+* **Tokens:**
+  * `jwt.issuer` is required to issue tokens.
+  * Tokens carry `aud`, and are rejected when it does not name this service.
+  * `authorities` is a list.
+  * `jwt.expiration` defaults to 1h (was 10h).
+  * 1.x tokens are accepted only through a `jwt.trust.issuers` entry (see MIGRATION.md) ([#13](https://github.com/catuns-spring-boot/spring-boot-jwt/pull/13)).
+* **Responses:** 401 and 403 bodies are problem details (`application/problem+json`), without the exception message by default ([#13](https://github.com/catuns-spring-boot/spring-boot-jwt/pull/13)).
 
 ### Features
 
-* API keys ([2f3b6b4](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/2f3b6b4169c16792bc1f99cfd8de52e9b578a2db))
-* API keys ([b95cbc5](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/b95cbc56b9b53706d6e8881e31c617c588f0be0c))
-* authentication events and metrics ([4dbda0e](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/4dbda0e943e5e6df8a194fd29bc34658f3a4f7ba))
-* authentication events and metrics ([1172472](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/1172472be1465e7a9b2e1bb8c4a941f01f05353a))
-* authorities presets for trusted issuers ([6852dbd](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/6852dbd380113bdaf2ee26388bfd3d23465d742b))
-* authorities presets for trusted issuers ([65fa758](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/65fa758fc5d1e42ced161f06154064fe47558e6b))
-* bearer token security on Spring Security's resource server ([27e9c66](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/27e9c6667ef7f35a08a104d9bae07154adc605d9))
-* jwt-bff, a backend for single-page applications ([3e4bf1c](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/3e4bf1ccf137e9fa8a0eadb93ee4ace55e0a253d))
-* jwt-bff, a backend for single-page applications ([5bfc7d1](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/5bfc7d1ed9b62fea67ef648d0baefcde52e5ecd4))
-* jwt-client for service-to-service calls ([368c474](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/368c47425203d37483ad8b965ae9758c0e7c4786))
-* jwt-client for service-to-service calls ([7041568](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/7041568c7c8bf7e0b3f01505be6c412545bdbc1d))
-* jwt-login for the service's own users ([c8f69c2](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/c8f69c2bc0865c5fea8e059ef2d933b28a9355bc))
-* jwt-login for the service's own users ([566c484](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/566c484b1f8450374366fdf3c6de72a24dc569d0))
-* jwt-test for application tests ([5b9db88](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/5b9db880d2f5bb443310144ead991ca0c46c5697))
-* jwt-test for application tests ([f0d9918](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/f0d9918242d5d3a1d4a0b917da4121d0e58f6bc2))
-* jwt.* configuration properties as records ([63e2f0e](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/63e2f0e9ab5bfcbc5dfeb45c5ac73de6a8c6e3af))
-* upgrade to Spring Boot 4.2.0 ([74d1c8b](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/74d1c8b653c84d43514eef16af43d13568cece1d))
-
+* bearer token security on Spring Security's resource server ([#13](https://github.com/catuns-spring-boot/spring-boot-jwt/pull/13)):
+  * HMAC, RSA and EC keys with rotation
+  * the JWK set endpoint
+  * trusted issuers (`issuer-uri`, `jwk-set-uri`, `public-key`, `secret`) and audience checks
+  * problem details
+  * CORS, closed unless origins are set
+* authorities presets for trusted issuers: `scope`, `authorities`, `keycloak`, `auth0`, `entra` ([#14](https://github.com/catuns-spring-boot/spring-boot-jwt/pull/14))
+* jwt-client for service-to-service calls: `JwtClients` with self-signed service tokens, OAuth2 client credentials and API keys, and HTTP service groups ([#15](https://github.com/catuns-spring-boot/spring-boot-jwt/pull/15))
+* API keys, stored as SHA-256 hashes, from properties or an `ApiKeyStore` ([#16](https://github.com/catuns-spring-boot/spring-boot-jwt/pull/16))
+* jwt-test for application tests: `TestTokens`, `TestIssuer`, `@WithJwt`, MockMvc post-processors ([#17](https://github.com/catuns-spring-boot/spring-boot-jwt/pull/17))
+* authentication events (audited by Actuator) and the Micrometer counter `jwt.authentication` ([#18](https://github.com/catuns-spring-boot/spring-boot-jwt/pull/18))
+* jwt-login for the service's own users ([#19](https://github.com/catuns-spring-boot/spring-boot-jwt/pull/19)):
+  * `/auth/token`, `/auth/refresh` and `/auth/logout`
+  * refresh tokens that rotate; reusing one revokes its family
+  * memory or JDBC stores
+* jwt-bff, a backend for single-page applications ([#20](https://github.com/catuns-spring-boot/spring-boot-jwt/pull/20)):
+  * OAuth2 login with PKCE, and a session cookie
+  * CSRF for SPAs
+  * `/bff/user` and `/bff/logout` (OIDC logout)
+  * relaying the user's token to downstream APIs
+* documentation for 2.0: README and MIGRATION.md ([#21](https://github.com/catuns-spring-boot/spring-boot-jwt/pull/21))
 
 ### Bug Fixes
 
-* leave factor authorities out of issued tokens ([7eb3aed](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/7eb3aed0ce8ce6a4d6097e8a8f9a0da2e98fa3d6))
+* leave factor authorities (`FACTOR_PASSWORD`) out of issued tokens ([#21](https://github.com/catuns-spring-boot/spring-boot-jwt/pull/21))
 
 ## 1.0.5 (2026-12-17)
 
