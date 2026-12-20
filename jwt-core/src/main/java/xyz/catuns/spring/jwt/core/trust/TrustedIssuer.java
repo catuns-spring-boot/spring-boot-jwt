@@ -60,7 +60,7 @@ public record TrustedIssuer(String issuer, JwtDecoder decoder,
         if (decoder == null) {
             throw new IllegalArgumentException("Trusted issuer '" + issuer + "' needs a decoder");
         }
-        authorities = authorities == null ? ClaimAuthoritiesConverter.SCOPE : authorities;
+        authorities = authorities == null ? AuthoritiesPreset.SCOPE.converter() : authorities;
         principalClaim = principalClaim == null || principalClaim.isBlank() ? "sub" : principalClaim;
     }
 

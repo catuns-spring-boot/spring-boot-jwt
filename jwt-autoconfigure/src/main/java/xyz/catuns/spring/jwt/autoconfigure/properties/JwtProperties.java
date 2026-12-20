@@ -3,6 +3,7 @@ package xyz.catuns.spring.jwt.autoconfigure.properties;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.core.io.Resource;
+import xyz.catuns.spring.jwt.core.trust.AuthoritiesPreset;
 
 import java.time.Duration;
 import java.util.List;
@@ -127,11 +128,30 @@ public record JwtProperties(
     }
 
     /**
-     * @param claim  Claim, or dotted path to a nested claim, that holds the authorities. Defaults
-     *               to scope, or authorities for this service's own tokens.
-     * @param prefix Prefix of each authority. Defaults to SCOPE_ for the scope claim, and none
-     *               otherwise.
+     * Where a trusted issuer's tokens carry their authorities: a preset, or one claim.
+     *
+     * @param preset   Authorities of a common issuer: scope (scope or scp, with SCOPE_; the default),
+     *                 authorities (services that use this library), keycloak, auth0 or entra.
+     *                 Scopes get SCOPE_ and roles ROLE_ with every preset.
+     * @param claim    One claim, or dotted path to a nested claim, that holds the authorities,
+     *                 instead of a preset.
+     * @param prefix   Prefix of each authority read from the claim. Defaults to SCOPE_ for the scope
+     *                 claim, and none otherwise.
+     * @param clientId Keycloak client whose roles (resource_access.client-id.roles) are read too,
+     *                 with the keycloak preset.
      */
-    public record Authorities(String claim, String prefix) {
+    public record Authorities(AuthoritiesPreset preset, String claim, String prefix, String clientId) {
+
+        public Authorities {
+            if (preset != null && claim != null) {
+                throw new IllegalArgumentException("set authorities.preset or authorities.claim, not both");
+            }
+            if (prefix != null && claim == null) {
+                throw new IllegalArgumentException("authorities.prefix goes with authorities.claim");
+            }
+            if (clientId != null && preset != AuthoritiesPreset.KEYCLOAK) {
+                throw new IllegalArgumentException("authorities.client-id is only read by the keycloak preset");
+            }
+        }
     }
 }

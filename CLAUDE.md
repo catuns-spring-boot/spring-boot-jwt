@@ -33,7 +33,7 @@ Run a suspected-bug test that is `@Disabled` with
 ```
 spring-boot-jwt (root aggregator, not published)
 ├── jwt-dependencies          BOM, and the parent of the other modules
-├── jwt-core                  JwtKeys, PemKeys, TokenIssuer, TrustedIssuer(s), ClaimAuthoritiesConverter
+├── jwt-core                  JwtKeys, PemKeys, TokenIssuer, TrustedIssuer(s), AuthoritiesPreset
 ├── jwt-security              JwtSecurityConfigurer (http.with DSL), problem details, JWK set endpoint,
 │                             TrustedIssuersAuthenticationManagerResolver
 ├── jwt-autoconfigure         auto-configuration, @EnableJwtSecurity
@@ -50,6 +50,9 @@ spring-boot-jwt (root aggregator, not published)
 - `TrustedIssuers`: this service itself (audience `jwt.issuer`, `authorities` claim), each
   `jwt.trust.issuers` entry (audiences default to `jwt.issuer`), and the application's
   `TrustedIssuer` beans. Remote keys (`issuer-uri`, `jwk-set-uri`) are fetched on first use.
+- Authorities: `jwt.trust.issuers[*].authorities.preset` (`scope`, the default, reads `scope` or
+  `scp`; `authorities`; `keycloak` with an optional `client-id`; `auth0`; `entra`) or one `claim` with
+  a `prefix`. Every preset maps scopes to `SCOPE_` and roles to `ROLE_`.
 - Security is opt-in: `@EnableJwtSecurity` imports `JwtSecurityMarkerConfiguration`, whose marker
   bean `JwtSecurityAutoConfiguration` requires. It must stay a real auto-configuration (not
   `@Import`ed): its `@ConditionalOnMissingBean(SecurityFilterChain.class)` needs the application's

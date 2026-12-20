@@ -19,6 +19,7 @@ import java.nio.file.Path;
 import java.security.KeyPair;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -157,6 +158,62 @@ class JwtAutoConfigurationTest {
                     assertThat(legacy.authorities().convert(legacy.decoder().decode(token)))
                             .extracting(Object::toString).containsExactly("ROLE_USER");
                 });
+    }
+
+    private static List<String> authorities(TrustedIssuer trusted, String token) {
+        return trusted.authorities().convert(trusted.decoder().decode(token)).stream()
+                .map(Object::toString).toList();
+    }
+
+    @Test
+    void trustedIssuer_keycloakPreset() {
+        runner.withPropertyValues("jwt.trust.issuers[0].issuer=keycloak", "jwt.trust.issuers[0].secret=" + Keys.SECRET,
+                        "jwt.trust.issuers[0].authorities.preset=keycloak",
+                        "jwt.trust.issuers[0].authorities.client-id=orders")
+                .run(context -> {
+                    TrustedIssuer keycloak = context.getBean(TrustedIssuers.class).find("keycloak").orElseThrow();
+                    TokenIssuer idp = new TokenIssuer(JwtKeys.secret(Keys.SECRET, null), "keycloak", Duration.ofMinutes(5));
+                    String token = idp.issue(TokenRequest.of("alice", List.of()), claims -> claims
+                            .claim("realm_access", Map.of("roles", List.of("admin")))
+                            .claim("resource_access", Map.of("orders", Map.of("roles", List.of("refund"))))
+                            .claim("scope", "openid")).value();
+                    assertThat(authorities(keycloak, token)).containsExactly("ROLE_admin", "ROLE_refund", "SCOPE_openid");
+                });
+    }
+
+    @Test
+    void trustedIssuer_defaultsToScopeOrScp() {
+        runner.withPropertyValues("jwt.trust.issuers[0].issuer=entra", "jwt.trust.issuers[0].secret=" + Keys.SECRET)
+                .run(context -> {
+                    TrustedIssuer entra = context.getBean(TrustedIssuers.class).find("entra").orElseThrow();
+                    TokenIssuer idp = new TokenIssuer(JwtKeys.secret(Keys.SECRET, null), "entra", Duration.ofMinutes(5));
+                    String token = idp.issue(TokenRequest.of("alice", List.of()), c -> c.claim("scp", "Orders.Read")).value();
+                    assertThat(authorities(entra, token)).containsExactly("SCOPE_Orders.Read");
+                });
+    }
+
+    @Test
+    void authorities_presetAndClaim_failsAtStartup() {
+        runner.withPropertyValues("jwt.trust.issuers[0].issuer=x", "jwt.trust.issuers[0].secret=" + Keys.SECRET,
+                        "jwt.trust.issuers[0].authorities.preset=auth0", "jwt.trust.issuers[0].authorities.claim=roles")
+                .run(context -> assertThat(context).getFailure()
+                        .hasStackTraceContaining("set authorities.preset or authorities.claim, not both"));
+    }
+
+    @Test
+    void authorities_clientIdWithoutKeycloak_failsAtStartup() {
+        runner.withPropertyValues("jwt.trust.issuers[0].issuer=x", "jwt.trust.issuers[0].secret=" + Keys.SECRET,
+                        "jwt.trust.issuers[0].authorities.preset=entra", "jwt.trust.issuers[0].authorities.client-id=orders")
+                .run(context -> assertThat(context).getFailure()
+                        .hasStackTraceContaining("authorities.client-id is only read by the keycloak preset"));
+    }
+
+    @Test
+    void authorities_prefixWithoutClaim_failsAtStartup() {
+        runner.withPropertyValues("jwt.trust.issuers[0].issuer=x", "jwt.trust.issuers[0].secret=" + Keys.SECRET,
+                        "jwt.trust.issuers[0].authorities.prefix=ROLE_")
+                .run(context -> assertThat(context).getFailure()
+                        .hasStackTraceContaining("authorities.prefix goes with authorities.claim"));
     }
 
     @Test

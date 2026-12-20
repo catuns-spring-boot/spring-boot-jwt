@@ -39,7 +39,11 @@ public record ClaimAuthoritiesConverter(String claim, String prefix)
 
     @Override
     public Collection<GrantedAuthority> convert(Jwt jwt) {
-        Object value = read(jwt.getClaims(), claim);
+        return authorities(read(jwt.getClaims(), claim), prefix);
+    }
+
+    /** The authorities named by a claim value: a list of strings, or names separated by spaces or commas. */
+    static List<GrantedAuthority> authorities(Object value, String prefix) {
         Set<String> names = new LinkedHashSet<>();
         if (value instanceof Collection<?> collection) {
             for (Object item : collection) {
