@@ -14,6 +14,7 @@ import java.util.List;
  * @param cors        Cross-origin requests.
  * @param problem     What 401 and 403 problem details include.
  * @param bearer      Where requests carry their token.
+ * @param apiKeys     API keys, accepted next to bearer tokens.
  */
 @ConfigurationProperties(prefix = JwtSecurityProperties.PREFIX)
 public record JwtSecurityProperties(
@@ -23,7 +24,8 @@ public record JwtSecurityProperties(
         @DefaultValue Chain chain,
         @DefaultValue Cors cors,
         @DefaultValue Problem problem,
-        @DefaultValue Bearer bearer
+        @DefaultValue Bearer bearer,
+        @DefaultValue ApiKeys apiKeys
 ) {
 
     public static final String PREFIX = "jwt.security";
@@ -80,5 +82,33 @@ public record JwtSecurityProperties(
      * @param headerName Request header that carries the bearer token.
      */
     public record Bearer(@DefaultValue("Authorization") String headerName) {
+    }
+
+    /**
+     * @param enabled    Accept API keys when there are keys or an ApiKeyStore bean.
+     * @param headerName Request header that carries the API key.
+     * @param keys       Keys accepted, stored as hashes. For more keys, or keys that change, define an
+     *                   ApiKeyStore bean instead.
+     */
+    public record ApiKeys(@DefaultValue("true") boolean enabled, @DefaultValue("X-API-Key") String headerName,
+                          List<Key> keys) {
+
+        public ApiKeys {
+            keys = keys == null ? List.of() : List.copyOf(keys);
+        }
+    }
+
+    /**
+     * @param name   Who uses the key, such as a partner or a job: the principal of its requests.
+     * @param hash   SHA-256 of the key as 64 hex characters, never the key itself. Generate a key and
+     *               its hash with xyz.catuns.spring.jwt.core.apikey.ApiKeys, or hash one with
+     *               printf %s "$KEY" | sha256sum.
+     * @param scopes What the key may do, read as SCOPE_ authorities.
+     */
+    public record Key(String name, String hash, List<String> scopes) {
+
+        public Key {
+            scopes = scopes == null ? List.of() : List.copyOf(scopes);
+        }
     }
 }

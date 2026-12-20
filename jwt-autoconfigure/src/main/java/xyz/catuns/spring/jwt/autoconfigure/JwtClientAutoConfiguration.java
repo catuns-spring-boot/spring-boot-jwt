@@ -14,6 +14,7 @@ import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.web.client.RestClient;
 import xyz.catuns.spring.jwt.autoconfigure.properties.JwtClientProperties;
+import xyz.catuns.spring.jwt.client.ApiKeyInterceptor;
 import xyz.catuns.spring.jwt.client.ClientCredentialsInterceptors;
 import xyz.catuns.spring.jwt.client.JwtClients;
 import xyz.catuns.spring.jwt.client.JwtClientsHttpServiceGroupConfigurer;
@@ -29,7 +30,7 @@ import java.util.Map;
  * Outgoing clients from {@code jwt.client.registrations}: {@link JwtClients}, and the same
  * authentication for HTTP service groups of the same name. Service tokens are signed by this
  * service's {@link TokenIssuer}; client credentials tokens come from
- * {@code spring.security.oauth2.client} registrations.
+ * {@code spring.security.oauth2.client} registrations; API keys are sent as configured.
  */
 @AutoConfiguration(after = JwtAutoConfiguration.class, afterName = {
         "org.springframework.boot.restclient.autoconfigure.RestClientAutoConfiguration",
@@ -66,6 +67,9 @@ public class JwtClientAutoConfiguration {
                                                             ObjectProvider<TokenIssuer> issuer,
                                                             ObjectProvider<ClientCredentialsInterceptors> clientCredentials,
                                                             ObjectProvider<Clock> clock) {
+        if (registration.type() != JwtClientProperties.Type.API_KEY && registration.apiKey() != null) {
+            throw new IllegalArgumentException("api-key is only read by type api-key");
+        }
         return switch (registration.type()) {
             case SERVICE_TOKEN -> {
                 if (registration.registrationId() != null) {
@@ -90,6 +94,14 @@ public class JwtClientAutoConfiguration {
                             + "and a spring.security.oauth2.client.registration");
                 }
                 yield interceptors.interceptor(registration.registrationId() == null ? name : registration.registrationId());
+            }
+            case API_KEY -> {
+                if (registration.audience() != null || !registration.scopes().isEmpty()
+                        || registration.registrationId() != null) {
+                    throw new IllegalArgumentException("audience, scopes and registration-id are not read by type api-key: "
+                            + "the called service gives the key its scopes");
+                }
+                yield new ApiKeyInterceptor(registration.headerName(), registration.apiKey());
             }
         };
     }

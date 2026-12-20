@@ -28,12 +28,14 @@ public record JwtClientProperties(Map<String, Registration> registrations) {
         /** A short-lived token this service signs with its own key (jwt.keys and jwt.issuer). */
         SERVICE_TOKEN,
         /** A token from an identity provider, through a spring.security.oauth2.client registration. */
-        CLIENT_CREDENTIALS
+        CLIENT_CREDENTIALS,
+        /** A fixed API key, sent in a header. */
+        API_KEY
     }
 
     /**
      * @param type           How the client authenticates: service-token (signed by this service, the
-     *                       default) or client-credentials (from an identity provider).
+     *                       default), client-credentials (from an identity provider) or api-key.
      * @param audience       The called service's id (its jwt.issuer), the only audience of each service
      *                       token. Required for service-token.
      * @param scopes         Scopes each service token carries, read by the called service as SCOPE_
@@ -43,12 +45,23 @@ public record JwtClientProperties(Map<String, Registration> registrations) {
      * @param baseUrl        The called service's base URL, set on its RestClient.
      * @param registrationId The spring.security.oauth2.client registration for client-credentials.
      *                       Defaults to the client's name.
+     * @param apiKey         The API key, for api-key. Keep it out of source control, such as in an
+     *                       environment variable.
+     * @param headerName     Request header that carries the API key.
      */
     public record Registration(@DefaultValue("service-token") Type type, String audience, List<String> scopes,
-                               @DefaultValue("5m") Duration expiration, String baseUrl, String registrationId) {
+                               @DefaultValue("5m") Duration expiration, String baseUrl, String registrationId,
+                               String apiKey, @DefaultValue("X-API-Key") String headerName) {
 
         public Registration {
             scopes = scopes == null ? List.of() : List.copyOf(scopes);
+        }
+
+        @Override
+        public String toString() {
+            return "Registration[type=" + type + ", audience=" + audience + ", scopes=" + scopes + ", expiration="
+                    + expiration + ", baseUrl=" + baseUrl + ", registrationId=" + registrationId + ", apiKey="
+                    + (apiKey == null ? null : "******") + ", headerName=" + headerName + "]";
         }
     }
 }

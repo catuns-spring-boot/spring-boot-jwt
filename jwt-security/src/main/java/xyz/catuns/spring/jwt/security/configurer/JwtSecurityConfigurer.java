@@ -3,6 +3,8 @@ package xyz.catuns.spring.jwt.security.configurer;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;
 import org.springframework.context.ApplicationContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.context.SecurityContextHolderStrategy;
 import org.springframework.security.authentication.AuthenticationManagerResolver;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -14,6 +16,8 @@ import org.springframework.security.oauth2.server.resource.web.authentication.Be
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.web.cors.CorsConfigurationSource;
+import xyz.catuns.spring.jwt.security.apikey.ApiKeyAuthentication;
+import xyz.catuns.spring.jwt.security.apikey.ApiKeyAuthenticationFilter;
 import xyz.catuns.spring.jwt.security.authentication.TrustedIssuersAuthenticationManagerResolver;
 import xyz.catuns.spring.jwt.security.jwks.JwkSetEndpoint;
 import xyz.catuns.spring.jwt.security.jwks.JwkSetEndpointFilter;
@@ -26,7 +30,8 @@ import xyz.catuns.spring.jwt.security.jwks.JwkSetEndpointFilter;
  * </pre>
  * It makes the chain stateless, turns CSRF protection off (bearer tokens are not sent by browsers on
  * their own), applies the {@code corsConfigurationSource} bean if there is one, accepts tokens from
- * the trusted issuers, answers failures with problem details and serves this service's JWK set.
+ * the trusted issuers (and API keys, when there is an {@link ApiKeyAuthentication} bean), answers
+ * failures with problem details and serves this service's JWK set.
  * Anything not set here comes from the application's beans, as the auto-configuration defines them.
  * Use a new instance for each chain.
  */
@@ -44,6 +49,9 @@ public final class JwtSecurityConfigurer extends AbstractHttpConfigurer<JwtSecur
     private boolean jwkSetEndpointEnabled = true;
     private boolean csrfDisabled = true;
     private boolean corsEnabled = true;
+    private ApiKeyAuthentication apiKeys;
+    private boolean apiKeysEnabled = true;
+    private AuthenticationEntryPoint resolvedEntryPoint;
 
     public static JwtSecurityConfigurer jwt() {
         return new JwtSecurityConfigurer();
@@ -81,6 +89,18 @@ public final class JwtSecurityConfigurer extends AbstractHttpConfigurer<JwtSecur
         return this;
     }
 
+    /** Accepts API keys with this configuration; by default the {@link ApiKeyAuthentication} bean, if any. */
+    public JwtSecurityConfigurer apiKeys(ApiKeyAuthentication apiKeys) {
+        this.apiKeys = apiKeys;
+        return this;
+    }
+
+    /** Does not accept API keys in this chain. */
+    public JwtSecurityConfigurer withoutApiKeys() {
+        this.apiKeysEnabled = false;
+        return this;
+    }
+
     /** Leaves CSRF protection as the chain has it: for chains that also accept session cookies. */
     public JwtSecurityConfigurer keepCsrf() {
         this.csrfDisabled = false;
@@ -114,6 +134,7 @@ public final class JwtSecurityConfigurer extends AbstractHttpConfigurer<JwtSecur
                 : bean(context, ENTRY_POINT_BEAN_NAME, AuthenticationEntryPoint.class, new BearerTokenAuthenticationEntryPoint());
         AccessDeniedHandler deniedHandler = accessDeniedHandler != null ? accessDeniedHandler
                 : bean(context, ACCESS_DENIED_HANDLER_BEAN_NAME, AccessDeniedHandler.class, new BearerTokenAccessDeniedHandler());
+        this.resolvedEntryPoint = entryPoint;
 
         http.oauth2ResourceServer(resourceServer -> {
             resourceServer.authenticationManagerResolver(resolver)
@@ -137,13 +158,23 @@ public final class JwtSecurityConfigurer extends AbstractHttpConfigurer<JwtSecur
 
     @Override
     public void configure(HttpSecurity http) {
+        ApplicationContext context = http.getSharedObject(ApplicationContext.class);
         JwkSetEndpoint endpoint = jwkSetEndpoint;
         if (endpoint == null) {
-            ApplicationContext context = http.getSharedObject(ApplicationContext.class);
             endpoint = context == null ? null : context.getBeanProvider(JwkSetEndpoint.class).getIfUnique();
         }
         if (jwkSetEndpointEnabled && endpoint != null) {
             http.addFilterBefore(new JwkSetEndpointFilter(endpoint), BearerTokenAuthenticationFilter.class);
+        }
+        ApiKeyAuthentication keys = apiKeys;
+        if (keys == null) {
+            keys = context == null ? null : context.getBeanProvider(ApiKeyAuthentication.class).getIfUnique();
+        }
+        if (apiKeysEnabled && keys != null) {
+            ApiKeyAuthenticationFilter filter = keys.filter(resolvedEntryPoint);
+            SecurityContextHolderStrategy strategy = http.getSharedObject(SecurityContextHolderStrategy.class);
+            filter.setSecurityContextHolderStrategy(strategy != null ? strategy : SecurityContextHolder.getContextHolderStrategy());
+            http.addFilterAfter(filter, BearerTokenAuthenticationFilter.class);
         }
     }
 

@@ -33,8 +33,10 @@ Run a suspected-bug test that is `@Disabled` with
 ```
 spring-boot-jwt (root aggregator, not published)
 ├── jwt-dependencies          BOM, and the parent of the other modules
-├── jwt-core                  JwtKeys, PemKeys, TokenIssuer, TrustedIssuer(s), AuthoritiesPreset
+├── jwt-core                  JwtKeys, PemKeys, TokenIssuer, TrustedIssuer(s), AuthoritiesPreset,
+│                             ApiKey/ApiKeyStore/ApiKeys (generate, SHA-256 hash)
 ├── jwt-security              JwtSecurityConfigurer (http.with DSL), problem details, JWK set endpoint,
+│                             ApiKeyAuthentication (filter after the bearer filter),
 │                             TrustedIssuersAuthenticationManagerResolver
 ├── jwt-client                outgoing calls: ServiceTokenProvider/Interceptor (self-signed, per audience,
 │                             cached), ClientCredentialsInterceptors (optional oauth2-client), JwtClients
@@ -72,12 +74,16 @@ spring-boot-jwt (root aggregator, not published)
   is also a `CorsConfigurationSource`).
 - The JWK set (`/.well-known/jwks.json`) is served by a filter before the bearer token filter, for
   RSA/EC keys only; an HMAC secret is never published.
+- API keys: `jwt.security.api-keys.keys[*]` (name, SHA-256 `hash`, scopes) or an `ApiKeyStore` bean
+  turns on `ApiKeyAuthentication`; the configurer adds its filter after the bearer token filter
+  (a valid token wins; `withoutApiKeys()` per chain). Only hashes are stored and looked up; scopes
+  become `SCOPE_`; unknown and expired keys fail alike. A key given as its own hash fails startup.
 - `SecurityExceptionAdvice` answers `AuthenticationException`/`AccessDeniedException` thrown from
   controllers with the same 401/403, ahead of catch-all handlers.
 - Clients: `jwt.client.registrations.<name>` builds `JwtClients`. `service-token` (the default)
   signs a token with `TokenIssuer`: `sub`=`iss`=`jwt.issuer`, `aud`=the callee's id, scopes in
-  `scope`, 5 minutes, reused until a fifth (at most a minute) before expiry. `client-credentials`
-  uses a `spring.security.oauth2.client` registration with a fixed principal (not the current user).
+  `scope`, 5 minutes, reused until a fifth (at most a minute) before expiry. `api-key` sends a fixed key
+  in a header. `client-credentials` uses a `spring.security.oauth2.client` registration with a fixed principal (not the current user).
   HTTP service groups of the same name get the same interceptor. Startup fails naming the entry.
 - Boot 4 is modular: `jwt-autoconfigure` depends on `spring-boot-security`. Problem details use
   Jackson 3 (`tools.jackson`).
@@ -85,7 +91,7 @@ spring-boot-jwt (root aggregator, not published)
 ## Properties
 
 `jwt.*` (enabled, issuer, expiration, `keys.*`, `jwks.*`, `trust.*`) and `jwt.security.*`
-(public-paths, `chain.*`, `cors.*`, `problem.*`, `bearer.*`) and `jwt.client.registrations.*`. A missing or short secret, a bad PEM or
+(public-paths, `chain.*`, `cors.*`, `problem.*`, `bearer.*`, `api-keys.*`) and `jwt.client.registrations.*`. A missing or short secret, a bad PEM or
 an incomplete trusted issuer fails startup naming the property. Every removed 1.x property is in
 `additional-spring-configuration-metadata.json` at level `error`, with a replacement where there is
 one. Fix wrong property names instead of adding aliases.

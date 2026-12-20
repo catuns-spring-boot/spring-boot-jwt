@@ -2,17 +2,25 @@ package xyz.catuns.spring.jwt.autoconfigure;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionOutcome;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.boot.autoconfigure.condition.SpringBootCondition;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.context.properties.bind.Bindable;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Conditional;
+import org.springframework.context.annotation.ConditionContext;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.core.type.AnnotatedTypeMetadata;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
@@ -27,9 +35,13 @@ import tools.jackson.databind.ObjectMapper;
 import xyz.catuns.spring.jwt.autoconfigure.annotation.JwtSecurityMarkerConfiguration;
 import xyz.catuns.spring.jwt.autoconfigure.properties.JwtProperties;
 import xyz.catuns.spring.jwt.autoconfigure.properties.JwtSecurityProperties;
+import xyz.catuns.spring.jwt.core.apikey.ApiKey;
+import xyz.catuns.spring.jwt.core.apikey.ApiKeyStore;
+import xyz.catuns.spring.jwt.core.apikey.InMemoryApiKeyStore;
 import xyz.catuns.spring.jwt.core.key.JwtKeys;
 import xyz.catuns.spring.jwt.core.trust.TrustedIssuers;
 import xyz.catuns.spring.jwt.security.OrderedSecurityFilterChain;
+import xyz.catuns.spring.jwt.security.apikey.ApiKeyAuthentication;
 import xyz.catuns.spring.jwt.security.authentication.TrustedIssuersAuthenticationManagerResolver;
 import xyz.catuns.spring.jwt.security.configurer.JwtSecurityConfigurer;
 import xyz.catuns.spring.jwt.security.jwks.JwkSetEndpoint;
@@ -38,8 +50,11 @@ import xyz.catuns.spring.jwt.security.problem.ProblemAuthenticationEntryPoint;
 import xyz.catuns.spring.jwt.security.problem.ProblemResponses;
 import xyz.catuns.spring.jwt.security.problem.SecurityExceptionAdvice;
 
+import java.time.Clock;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Bearer token security for servlet applications annotated with {@code @EnableJwtSecurity}: the
@@ -116,6 +131,49 @@ public class JwtSecurityAutoConfiguration {
     public JwkSetEndpoint jwkSetEndpoint(JwtKeys keys, JwtProperties jwtProperties) {
         // An HMAC secret is never published: there is nothing to serve
         return keys.isAsymmetric() ? new JwkSetEndpoint(jwtProperties.jwks().path(), keys.publicJwkSet()) : null;
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    @Conditional(OnApiKeysConfigured.class)
+    public ApiKeyStore apiKeyStore() {
+        List<ApiKey> keys = new ArrayList<>();
+        for (JwtSecurityProperties.Key key : properties.apiKeys().keys()) {
+            try {
+                if (key.name() == null || key.name().isBlank()) {
+                    throw new IllegalArgumentException("name is required");
+                }
+                keys.add(new ApiKey(key.hash(), key.name(), new LinkedHashSet<>(key.scopes()), null));
+            } catch (IllegalArgumentException ex) {
+                throw new IllegalStateException("Invalid jwt.security.api-keys.keys entry '" + key.name() + "': "
+                        + ex.getMessage(), ex);
+            }
+        }
+        try {
+            return new InMemoryApiKeyStore(keys);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalStateException("Invalid jwt.security.api-keys.keys: " + ex.getMessage(), ex);
+        }
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    @ConditionalOnBean(ApiKeyStore.class)
+    @ConditionalOnProperty(prefix = "jwt.security.api-keys", name = "enabled", havingValue = "true", matchIfMissing = true)
+    public ApiKeyAuthentication apiKeyAuthentication(ApiKeyStore store, ObjectProvider<Clock> clock) {
+        return new ApiKeyAuthentication(properties.apiKeys().headerName(), store, clock.getIfAvailable(Clock::systemUTC));
+    }
+
+    /** Any entry of {@code jwt.security.api-keys.keys}, complete or not, so a bad one fails startup. */
+    static class OnApiKeysConfigured extends SpringBootCondition {
+
+        @Override
+        public ConditionOutcome getMatchOutcome(ConditionContext context, AnnotatedTypeMetadata metadata) {
+            boolean configured = Binder.get(context.getEnvironment())
+                    .bind("jwt.security.api-keys.keys", Bindable.listOf(Map.class)).isBound();
+            return configured ? ConditionOutcome.match("jwt.security.api-keys.keys is set")
+                    : ConditionOutcome.noMatch("jwt.security.api-keys.keys is not set");
+        }
     }
 
     /** No cross-origin access unless {@code jwt.security.cors.allowed-origins} is set. */
