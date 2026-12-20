@@ -11,10 +11,12 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.RestClient;
 import xyz.catuns.spring.jwt.autoconfigure.annotation.EnableJwtSecurity;
+import xyz.catuns.spring.jwt.client.JwtClients;
 import xyz.catuns.spring.jwt.core.token.TokenIssuer;
 import xyz.catuns.spring.jwt.core.token.TokenRequest;
 
@@ -47,6 +49,11 @@ class ServiceToServiceTest {
         @GetMapping("/api/caller")
         String caller(Authentication authentication) {
             return authentication.getName();
+        }
+
+        @GetMapping("/api/authorities")
+        String authorities(Authentication authentication) {
+            return String.join(" ", AuthorityUtils.authorityListToSet(authentication.getAuthorities()));
         }
     }
 
@@ -82,6 +89,25 @@ class ServiceToServiceTest {
                 // Billing's token for itself must not work at orders
                 String forBilling = billingTokens.issue(TokenRequest.of("billing", List.of())).value();
                 assertThat(status(client, forBilling).value()).isEqualTo(401);
+            }
+        }
+    }
+
+    @Test
+    void billingCallsOrders_withAServiceToken() {
+        String billingKey = Keys.privateKeyFile(dir, "billing.pem", Keys.rsa());
+        try (ConfigurableApplicationContext billing = start("jwt.issuer=" + BILLING, "jwt.keys.private-key=" + billingKey,
+                "jwt.client.registrations.orders.audience=" + ORDERS,
+                "jwt.client.registrations.orders.scopes=orders.read")) {
+            String jwks = "http://localhost:" + port(billing) + "/.well-known/jwks.json";
+            try (ConfigurableApplicationContext orders = start("jwt.issuer=" + ORDERS,
+                    "jwt.trust.issuers[0].issuer=" + BILLING, "jwt.trust.issuers[0].jwk-set-uri=" + jwks)) {
+                RestClient client = billing.getBean(JwtClients.class).builder("orders")
+                        .baseUrl("http://localhost:" + port(orders)).build();
+
+                assertThat(client.get().uri("/api/caller").retrieve().body(String.class)).isEqualTo(BILLING);
+                assertThat(client.get().uri("/api/authorities").retrieve().body(String.class).split(" "))
+                        .contains("SCOPE_orders.read");
             }
         }
     }

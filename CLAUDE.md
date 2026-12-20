@@ -36,6 +36,8 @@ spring-boot-jwt (root aggregator, not published)
 ├── jwt-core                  JwtKeys, PemKeys, TokenIssuer, TrustedIssuer(s), AuthoritiesPreset
 ├── jwt-security              JwtSecurityConfigurer (http.with DSL), problem details, JWK set endpoint,
 │                             TrustedIssuersAuthenticationManagerResolver
+├── jwt-client                outgoing calls: ServiceTokenProvider/Interceptor (self-signed, per audience,
+│                             cached), ClientCredentialsInterceptors (optional oauth2-client), JwtClients
 ├── jwt-autoconfigure         auto-configuration, @EnableJwtSecurity
 └── jwt-spring-boot-starter   the dependency applications add
 ```
@@ -43,7 +45,8 @@ spring-boot-jwt (root aggregator, not published)
 ## Auto-configuration
 
 - Listed in `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`:
-  `JwtAutoConfiguration` (keys, `TokenIssuer`, `TrustedIssuers`) and `JwtSecurityAutoConfiguration`.
+  `JwtAutoConfiguration` (keys, `TokenIssuer`, `TrustedIssuers`), `JwtSecurityAutoConfiguration` and
+  `JwtClientAutoConfiguration`.
   `jwt.enabled=false` turns them both off.
 - `JwtKeys` exists only when `jwt.keys.secret` or `jwt.keys.private-key` is set; `TokenIssuer` then
   needs `jwt.issuer`. A pure resource server sets only `jwt.trust.issuers`.
@@ -71,13 +74,18 @@ spring-boot-jwt (root aggregator, not published)
   RSA/EC keys only; an HMAC secret is never published.
 - `SecurityExceptionAdvice` answers `AuthenticationException`/`AccessDeniedException` thrown from
   controllers with the same 401/403, ahead of catch-all handlers.
+- Clients: `jwt.client.registrations.<name>` builds `JwtClients`. `service-token` (the default)
+  signs a token with `TokenIssuer`: `sub`=`iss`=`jwt.issuer`, `aud`=the callee's id, scopes in
+  `scope`, 5 minutes, reused until a fifth (at most a minute) before expiry. `client-credentials`
+  uses a `spring.security.oauth2.client` registration with a fixed principal (not the current user).
+  HTTP service groups of the same name get the same interceptor. Startup fails naming the entry.
 - Boot 4 is modular: `jwt-autoconfigure` depends on `spring-boot-security`. Problem details use
   Jackson 3 (`tools.jackson`).
 
 ## Properties
 
 `jwt.*` (enabled, issuer, expiration, `keys.*`, `jwks.*`, `trust.*`) and `jwt.security.*`
-(public-paths, `chain.*`, `cors.*`, `problem.*`, `bearer.*`). A missing or short secret, a bad PEM or
+(public-paths, `chain.*`, `cors.*`, `problem.*`, `bearer.*`) and `jwt.client.registrations.*`. A missing or short secret, a bad PEM or
 an incomplete trusted issuer fails startup naming the property. Every removed 1.x property is in
 `additional-spring-configuration-metadata.json` at level `error`, with a replacement where there is
 one. Fix wrong property names instead of adding aliases.
@@ -89,7 +97,9 @@ one. Fix wrong property names instead of adding aliases.
   `fullAutoConfiguration_securesTheApplication` checks the real imports file and ordering.
 - `ExceptionHandlerOrderingTest` runs next to spring-boot-base 2.0.0's catch-all handler
   (test-scoped dependency): security failures must stay 401/403.
-- `ServiceToServiceTest` starts two real servers: one trusts the other through its JWK set URL.
+- `ServiceToServiceTest` starts two real servers: one trusts the other through its JWK set URL, and
+  calls it through `JwtClients`. `JwtClientAutoConfigurationTest` uses a JDK `HttpServer` as the
+  called service and the identity provider's token endpoint.
 - Write a suspected bug as a `@Disabled` test, confirm it fails, then fix it in its own `fix:` commit.
 
 ## Build and publishing
