@@ -22,6 +22,10 @@
             <groupId>xyz.catuns.spring</groupId>
             <artifactId>jwt-security</artifactId>
         </dependency>
+        <dependency>
+            <groupId>xyz.catuns.spring</groupId>
+            <artifactId>jwt-client</artifactId>
+        </dependency>
 
         <!-- required in jwt-security -->
         <dependency>
