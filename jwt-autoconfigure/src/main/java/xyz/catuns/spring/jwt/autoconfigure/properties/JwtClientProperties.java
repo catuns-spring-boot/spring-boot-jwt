@@ -30,12 +30,15 @@ public record JwtClientProperties(Map<String, Registration> registrations) {
         /** A token from an identity provider, through a spring.security.oauth2.client registration. */
         CLIENT_CREDENTIALS,
         /** A fixed API key, sent in a header. */
-        API_KEY
+        API_KEY,
+        /** The logged-in user's access token, of a spring.security.oauth2.client login registration (BFF). */
+        TOKEN_RELAY
     }
 
     /**
      * @param type           How the client authenticates: service-token (signed by this service, the
-     *                       default), client-credentials (from an identity provider) or api-key.
+     *                       default), client-credentials (from an identity provider), api-key, or
+     *                       token-relay (the logged-in user's token, for a backend for a frontend).
      * @param audience       The called service's id (its jwt.issuer), the only audience of each service
      *                       token. Required for service-token.
      * @param scopes         Scopes each service token carries, read by the called service as SCOPE_
@@ -43,7 +46,8 @@ public record JwtClientProperties(Map<String, Registration> registrations) {
      * @param expiration     How long each service token is valid. Tokens are reused until shortly
      *                       before they expire.
      * @param baseUrl        The called service's base URL, set on its RestClient.
-     * @param registrationId The spring.security.oauth2.client registration for client-credentials.
+     * @param registrationId The spring.security.oauth2.client registration for client-credentials and
+     *                       token-relay.
      *                       Defaults to the client's name.
      * @param apiKey         The API key, for api-key. Keep it out of source control, such as in an
      *                       environment variable.
