@@ -7,6 +7,7 @@ import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.oauth2.jwt.JwtClaimNames;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import xyz.catuns.spring.jwt.security.apikey.ApiKeyAuthenticationToken;
 
@@ -60,8 +61,9 @@ public final class AuthenticationEvents {
             return;
         }
         String issuer = NO_ISSUER;
-        if (authentication instanceof JwtAuthenticationToken jwt && jwt.getToken().getIssuer() != null) {
-            issuer = jwt.getToken().getIssuer().toString();
+        // As a string: iss is a StringOrURI, and getIssuer() fails for a name such as "orders"
+        if (authentication instanceof JwtAuthenticationToken jwt && jwt.getToken().hasClaim(JwtClaimNames.ISS)) {
+            issuer = jwt.getToken().getClaimAsString(JwtClaimNames.ISS);
         }
         publisher.publishEvent(new JwtAuthenticationSuccessEvent(authentication, method, issuer));
     }
