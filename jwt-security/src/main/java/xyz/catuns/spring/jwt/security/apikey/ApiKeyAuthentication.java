@@ -1,8 +1,10 @@
 package xyz.catuns.spring.jwt.security.apikey;
 
+import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import xyz.catuns.spring.jwt.core.apikey.ApiKeyStore;
+import xyz.catuns.spring.jwt.security.event.AuthenticationEvents;
 
 import java.time.Clock;
 
@@ -13,8 +15,9 @@ import java.time.Clock;
  * @param headerName the request header that carries the key, such as {@code X-API-Key}
  * @param store      the stored keys
  * @param clock      the time, for expiry
+ * @param events     publishes the outcome of each authentication; {@code null} for none
  */
-public record ApiKeyAuthentication(String headerName, ApiKeyStore store, Clock clock) {
+public record ApiKeyAuthentication(String headerName, ApiKeyStore store, Clock clock, AuthenticationEvents events) {
 
     /** The default header. */
     public static final String DEFAULT_HEADER_NAME = "X-API-Key";
@@ -30,12 +33,12 @@ public record ApiKeyAuthentication(String headerName, ApiKeyStore store, Clock c
     }
 
     public ApiKeyAuthentication(ApiKeyStore store) {
-        this(DEFAULT_HEADER_NAME, store, Clock.systemUTC());
+        this(DEFAULT_HEADER_NAME, store, Clock.systemUTC(), null);
     }
 
     /** A filter that answers invalid keys through this entry point. */
     public ApiKeyAuthenticationFilter filter(AuthenticationEntryPoint entryPoint) {
-        ProviderManager manager = new ProviderManager(new ApiKeyAuthenticationProvider(store, clock));
-        return new ApiKeyAuthenticationFilter(headerName, manager, entryPoint);
+        AuthenticationManager manager = new ProviderManager(new ApiKeyAuthenticationProvider(store, clock));
+        return new ApiKeyAuthenticationFilter(headerName, events == null ? manager : events.publishing(manager), entryPoint);
     }
 }
