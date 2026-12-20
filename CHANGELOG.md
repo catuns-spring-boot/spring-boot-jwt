@@ -2,11 +2,9 @@
 
 ## [2.0.1](https://github.com/catuns-spring-boot/spring-boot-jwt/compare/v2.0.0...v2.0.1) (2026-12-20)
 
-
 ### Bug Fixes
 
-* accept issuers that are names, not URLs ([379d459](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/379d4598c506a1ebf110a935481846d0afe36307))
-* accept issuers that are names, not URLs ([fe7027a](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/fe7027a3be1f166fd3b3543130d38cdee31c76d0))
+* accept issuers that are names, not URLs: with `jwt.issuer` set to a name such as `${spring.application.name}`, every authenticated request failed with a 500 ([#22](https://github.com/catuns-spring-boot/spring-boot-jwt/pull/22))
 
 ## [2.0.0](https://github.com/catuns-spring-boot/spring-boot-jwt/compare/v1.0.5...v2.0.0) (2026-12-20)
 
