@@ -76,6 +76,7 @@ public record TrustedIssuer(String issuer, JwtDecoder decoder,
         private List<String> audiences = List.of();
         private Converter<Jwt, Collection<GrantedAuthority>> authorities;
         private String principalClaim;
+        private RevokedTokens revocations;
 
         private Builder(String issuer) {
             this.issuer = issuer;
@@ -125,13 +126,19 @@ public record TrustedIssuer(String issuer, JwtDecoder decoder,
             return this;
         }
 
+        /** Rejects tokens whose {@code jti} has been revoked, such as at logout. */
+        public Builder revocations(RevokedTokens revocations) {
+            this.revocations = revocations;
+            return this;
+        }
+
         public TrustedIssuer build() {
             if (decoder == null) {
                 throw new IllegalArgumentException("Trusted issuer '" + issuer
                         + "' needs one of issuer-uri, jwk-set-uri, public-key or secret");
             }
             Supplier<NimbusJwtDecoder> source = decoder;
-            OAuth2TokenValidator<Jwt> validator = validator(issuer, audiences);
+            OAuth2TokenValidator<Jwt> validator = validator(issuer, audiences, revocations);
             Supplier<JwtDecoder> configured = () -> {
                 NimbusJwtDecoder nimbus = source.get();
                 nimbus.setJwtValidator(validator);
@@ -172,11 +179,16 @@ public record TrustedIssuer(String issuer, JwtDecoder decoder,
         return new NimbusJwtDecoder(processor);
     }
 
-    static OAuth2TokenValidator<Jwt> validator(String issuer, List<String> audiences) {
+    static OAuth2TokenValidator<Jwt> validator(String issuer, List<String> audiences, RevokedTokens revocations) {
         List<OAuth2TokenValidator<Jwt>> validators = new ArrayList<>();
         validators.add(JwtValidators.createDefaultWithIssuer(issuer));
         if (!audiences.isEmpty()) {
             validators.add(audienceValidator(audiences));
+        }
+        if (revocations != null) {
+            OAuth2Error revoked = new OAuth2Error(OAuth2ErrorCodes.INVALID_TOKEN, "The token has been revoked", null);
+            validators.add(jwt -> jwt.getId() != null && revocations.isRevoked(jwt.getId())
+                    ? OAuth2TokenValidatorResult.failure(revoked) : OAuth2TokenValidatorResult.success());
         }
         return new DelegatingOAuth2TokenValidator<>(validators);
     }

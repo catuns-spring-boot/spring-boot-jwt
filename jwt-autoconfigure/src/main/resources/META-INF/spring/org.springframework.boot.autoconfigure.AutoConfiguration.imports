@@ -1,3 +1,4 @@
 xyz.catuns.spring.jwt.autoconfigure.JwtAutoConfiguration
 xyz.catuns.spring.jwt.autoconfigure.JwtSecurityAutoConfiguration
 xyz.catuns.spring.jwt.autoconfigure.JwtClientAutoConfiguration
+xyz.catuns.spring.jwt.autoconfigure.JwtLoginAutoConfiguration

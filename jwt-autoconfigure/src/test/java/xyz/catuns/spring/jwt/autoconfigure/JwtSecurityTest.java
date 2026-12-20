@@ -388,7 +388,9 @@ class JwtSecurityTest {
     /** The real imports file and ordering, with every auto-configuration on the test classpath. */
     @Test
     void fullAutoConfiguration_securesTheApplication() {
-        new WebApplicationContextRunner().withPropertyValues(PROPERTIES).withUserConfiguration(FullApp.class)
+        // jwt-login is on the test classpath; LoginTest covers it with the full auto-configuration
+        new WebApplicationContextRunner().withPropertyValues(PROPERTIES).withPropertyValues("jwt.login.enabled=false")
+                .withUserConfiguration(FullApp.class)
                 .run(context -> {
                     assertThat(context).hasNotFailed().hasBean("jwtSecurityFilterChain");
                     MockMvc mvc = mockMvc(context);
