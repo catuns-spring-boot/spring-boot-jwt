@@ -34,8 +34,6 @@
 
 
     <properties>
-        <jjwt.version>0.13.0</jjwt.version>
-        <slugify.version>2.4</slugify.version>
         <spring-boot.version>4.2.0</spring-boot.version>
     </properties>
 
@@ -49,17 +47,7 @@
             </dependency>
             <dependency>
                 <groupId>xyz.catuns.spring</groupId>
-                <artifactId>jwt-auth</artifactId>
-                <version>${revision}</version>
-            </dependency>
-            <dependency>
-                <groupId>xyz.catuns.spring</groupId>
                 <artifactId>jwt-autoconfigure</artifactId>
-                <version>${revision}</version>
-            </dependency>
-            <dependency>
-                <groupId>xyz.catuns.spring</groupId>
-                <artifactId>jwt-domain</artifactId>
                 <version>${revision}</version>
             </dependency>
             <dependency>
@@ -73,23 +61,6 @@
                 <version>${revision}</version>
             </dependency>
 
-            <!-- Core jwt Dependencies -->
-            <dependency>
-                <groupId>io.jsonwebtoken</groupId>
-                <artifactId>jjwt-gson</artifactId>
-                <version>${jjwt.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.jsonwebtoken</groupId>
-                <artifactId>jjwt-impl</artifactId>
-                <version>${jjwt.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.jsonwebtoken</groupId>
-                <artifactId>jjwt-api</artifactId>
-                <version>${jjwt.version}</version>
-            </dependency>
-
             <!-- Spring Framework -->
             <dependency>
                 <groupId>org.springframework.boot</groupId>
@@ -97,13 +68,6 @@
                 <version>${spring-boot.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
-            </dependency>
-
-            <!-- 3rd Party -->
-            <dependency>
-                <groupId>com.github.slugify</groupId>
-                <artifactId>slugify</artifactId>
-                <version>${slugify.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
@@ -141,7 +105,7 @@
                     <flattenMode>bom</flattenMode>
                     <updatePomFile>true</updatePomFile>
                     <!-- Publish concrete versions instead of ${revision}, and keep the module-build
-                         properties (jjwt.version, ...) out of the published BOM -->
+                         properties (spring-boot.version) out of the published BOM -->
                     <pomElements>
                         <dependencyManagement>interpolate</dependencyManagement>
                         <properties>remove</properties>

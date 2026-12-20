@@ -1,183 +1,96 @@
 package xyz.catuns.spring.jwt.security.configurer;
 
-import jakarta.servlet.Filter;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.NoSuchBeanDefinitionException;
+import org.springframework.context.ApplicationContext;
+import org.springframework.security.authentication.AuthenticationManagerResolver;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.access.BearerTokenAccessDeniedHandler;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.security.web.authentication.logout.LogoutFilter;
-import xyz.catuns.spring.jwt.core.provider.TokenProvider;
-import xyz.catuns.spring.jwt.security.filter.JwtExceptionHandlerFilter;
-import xyz.catuns.spring.jwt.security.filter.JwtTokenGeneratorFilter;
-import xyz.catuns.spring.jwt.security.filter.JwtTokenValidatorFilter;
-
-import java.util.function.Consumer;
-import java.util.function.Supplier;
+import org.springframework.web.cors.CorsConfigurationSource;
+import xyz.catuns.spring.jwt.security.authentication.TrustedIssuersAuthenticationManagerResolver;
+import xyz.catuns.spring.jwt.security.jwks.JwkSetEndpoint;
+import xyz.catuns.spring.jwt.security.jwks.JwkSetEndpointFilter;
 
 /**
- * <h1>
- * JWT Security DSL Configurer
- * </h1>
- * <p>
- *     <ul>
- *         <li> Filter registration and positioning</li>
- *         <li> Exception handling</li>
- *         <li> Session management</li>
- *     </ul>
- * </p>
- *
- * <p>
- * <h2>Usage:</h2>
+ * Bearer token authentication for any {@code SecurityFilterChain}:
  * <pre>
- * http.with(JwtSecurityConfigurer.jwt(), jwt -> jwt<br>
- *     .filterConfigurer(myFilterConfigurer)<br>
- *     .exceptionHandling(ex -> ex.authenticationEntryPoint(customEntryPoint))
+ * http.with(JwtSecurityConfigurer.jwt(), Customizer.withDefaults())
+ *     .authorizeHttpRequests(auth -> auth.anyRequest().authenticated());
  * </pre>
- * </p>
+ * It makes the chain stateless, turns CSRF protection off (bearer tokens are not sent by browsers on
+ * their own), applies the {@code corsConfigurationSource} bean if there is one, accepts tokens from
+ * the trusted issuers, answers failures with problem details and serves this service's JWK set.
+ * Anything not set here comes from the application's beans, as the auto-configuration defines them.
+ * Use a new instance for each chain.
  */
 public final class JwtSecurityConfigurer extends AbstractHttpConfigurer<JwtSecurityConfigurer, HttpSecurity> {
 
-    private JwtFilterConfigurer filterConfigurer;
-    private JwtExceptionHandlingConfigurer exceptionConfigurer;
+    public static final String ENTRY_POINT_BEAN_NAME = "jwtAuthenticationEntryPoint";
+    public static final String ACCESS_DENIED_HANDLER_BEAN_NAME = "jwtAccessDeniedHandler";
+    public static final String CORS_CONFIGURATION_SOURCE_BEAN_NAME = "corsConfigurationSource";
 
-    private boolean enableValidator = true;
-    private boolean enableGenerator = true;
-    private boolean enableExceptionHandler = true;
+    private AuthenticationManagerResolver<HttpServletRequest> authenticationManagerResolver;
+    private AuthenticationEntryPoint authenticationEntryPoint;
+    private AccessDeniedHandler accessDeniedHandler;
+    private BearerTokenResolver bearerTokenResolver;
+    private JwkSetEndpoint jwkSetEndpoint;
+    private boolean jwkSetEndpointEnabled = true;
+    private boolean csrfDisabled = true;
+    private boolean corsEnabled = true;
 
-    private Class<? extends Filter> validatorPosition = UsernamePasswordAuthenticationFilter.class;
-    private Class<? extends Filter> generatorPosition = UsernamePasswordAuthenticationFilter.class;
-
-    /**
-     * Configure JWT service and initialize default configurers
-     */
-    public JwtSecurityConfigurer tokenProvider(TokenProvider<Authentication> tokenProvider) {
-
-        // Initialize default configurers if not already set
-        if (this.filterConfigurer == null) {
-            this.filterConfigurer = new JwtFilterConfigurer(tokenProvider);
-        } else {
-            // Update existing configurer with new service
-            this.filterConfigurer.setTokenProvider(tokenProvider);
-        }
-
-        if (this.exceptionConfigurer == null) {
-            this.exceptionConfigurer = new JwtExceptionHandlingConfigurer();
-        }
-
-        return this;
+    public static JwtSecurityConfigurer jwt() {
+        return new JwtSecurityConfigurer();
     }
-    /**
-     * Inject filter configurer bean
-     *
-     * @param filterConfigurer custom filter configurer instance
-     */
-    public JwtSecurityConfigurer filterConfigurer(JwtFilterConfigurer filterConfigurer) {
-        this.filterConfigurer = filterConfigurer;
+
+    /** Which issuers' tokens are accepted, and how; by default the trusted issuers bean. */
+    public JwtSecurityConfigurer authenticationManagerResolver(AuthenticationManagerResolver<HttpServletRequest> resolver) {
+        this.authenticationManagerResolver = resolver;
         return this;
     }
 
-    /**
-     * Inject a custom filter configurer bean using a supplier
-     *
-     * @param filterConfigurerSupplier supplier for custom filter configurer
-     */
-    public JwtSecurityConfigurer filterConfigurer(Supplier<JwtFilterConfigurer> filterConfigurerSupplier) {
-        this.filterConfigurer = filterConfigurerSupplier.get();
+    public JwtSecurityConfigurer authenticationEntryPoint(AuthenticationEntryPoint entryPoint) {
+        this.authenticationEntryPoint = entryPoint;
         return this;
     }
 
-    /**
-     * Inject a custom exception handling configurer bean
-     *
-     * @param exceptionConfigurer custom exception configurer instance
-     */
-    public JwtSecurityConfigurer exceptionConfigurer(JwtExceptionHandlingConfigurer exceptionConfigurer) {
-        this.exceptionConfigurer = exceptionConfigurer;
+    public JwtSecurityConfigurer accessDeniedHandler(AccessDeniedHandler accessDeniedHandler) {
+        this.accessDeniedHandler = accessDeniedHandler;
         return this;
     }
 
-    /**
-     * Inject a custom exception handling configurer bean using a supplier
-     *
-     * @param exceptionConfigurerSupplier supplier for custom exception configurer
-     */
-    public JwtSecurityConfigurer exceptionConfigurer(Supplier<JwtExceptionHandlingConfigurer> exceptionConfigurerSupplier) {
-        this.exceptionConfigurer = exceptionConfigurerSupplier.get();
+    public JwtSecurityConfigurer bearerTokenResolver(BearerTokenResolver bearerTokenResolver) {
+        this.bearerTokenResolver = bearerTokenResolver;
         return this;
     }
 
-    /**
-     * Configure JWT filters (validator, generator, exception handler)
-     */
-    public JwtSecurityConfigurer filters(Consumer<JwtFilterConfigurer> customizer) {
-        ensureInitialized();
-        customizer.accept(filterConfigurer);
+    public JwtSecurityConfigurer jwkSetEndpoint(JwkSetEndpoint endpoint) {
+        this.jwkSetEndpoint = endpoint;
         return this;
     }
 
-    /**
-     * Configure exception handling (authentication entry point, access denied handler)
-     */
-    public JwtSecurityConfigurer exceptionHandling(Consumer<JwtExceptionHandlingConfigurer> customizer) {
-        ensureInitialized();
-        customizer.accept(exceptionConfigurer);
-        return this;
-    }
-    /**
-     * Disable specific filters
-     */
-    public JwtSecurityConfigurer disableValidator() {
-        this.enableValidator = false;
+    /** Does not serve the JWK set from this chain. */
+    public JwtSecurityConfigurer withoutJwkSetEndpoint() {
+        this.jwkSetEndpointEnabled = false;
         return this;
     }
 
-    public JwtSecurityConfigurer disableGenerator() {
-        this.enableGenerator = false;
+    /** Leaves CSRF protection as the chain has it: for chains that also accept session cookies. */
+    public JwtSecurityConfigurer keepCsrf() {
+        this.csrfDisabled = false;
         return this;
     }
 
-    public JwtSecurityConfigurer disableExceptionHandler() {
-        this.enableExceptionHandler = false;
+    /** Does not apply the {@code corsConfigurationSource} bean. */
+    public JwtSecurityConfigurer withoutCors() {
+        this.corsEnabled = false;
         return this;
-    }
-
-    /**
-     * Customize validator filter position
-     */
-    public JwtSecurityConfigurer validatorBefore(Class<? extends Filter> filterClass) {
-        this.validatorPosition = filterClass;
-        return this;
-    }
-
-    /**
-     * Customize generator filter position
-     */
-    public JwtSecurityConfigurer generatorAfter(Class<? extends Filter> filterClass) {
-        this.generatorPosition = filterClass;
-        return this;
-    }
-
-    @Override
-    public void init(HttpSecurity http) {
-        ensureInitialized();
-
-        exceptionConfigurer.initializeDefaults(http);
-
-        // Apply exception handling to HttpSecurity
-        http.exceptionHandling(exceptions -> {
-            AuthenticationEntryPoint entryPoint = exceptionConfigurer.getAuthenticationEntryPoint();
-            AccessDeniedHandler accessDeniedHandler = exceptionConfigurer.getAccessDeniedHandler();
-
-            if (entryPoint != null) {
-                exceptions.authenticationEntryPoint(entryPoint);
-            }
-            if (accessDeniedHandler != null) {
-                exceptions.accessDeniedHandler(accessDeniedHandler);
-            }
-        });
     }
 
     /**
@@ -189,41 +102,69 @@ public final class JwtSecurityConfigurer extends AbstractHttpConfigurer<JwtSecur
     @Override
     public void setBuilder(HttpSecurity http) {
         super.setBuilder(http);
-        try {
-            http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
-        } catch (Exception ex) {
-            throw new IllegalStateException("Could not make the security filter chain stateless", ex);
+        http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+    }
+
+    @Override
+    public void init(HttpSecurity http) {
+        ApplicationContext context = http.getSharedObject(ApplicationContext.class);
+        AuthenticationManagerResolver<HttpServletRequest> resolver = authenticationManagerResolver != null
+                ? authenticationManagerResolver : requireResolver(context);
+        AuthenticationEntryPoint entryPoint = authenticationEntryPoint != null ? authenticationEntryPoint
+                : bean(context, ENTRY_POINT_BEAN_NAME, AuthenticationEntryPoint.class, new BearerTokenAuthenticationEntryPoint());
+        AccessDeniedHandler deniedHandler = accessDeniedHandler != null ? accessDeniedHandler
+                : bean(context, ACCESS_DENIED_HANDLER_BEAN_NAME, AccessDeniedHandler.class, new BearerTokenAccessDeniedHandler());
+
+        http.oauth2ResourceServer(resourceServer -> {
+            resourceServer.authenticationManagerResolver(resolver)
+                    .authenticationEntryPoint(entryPoint)
+                    .accessDeniedHandler(deniedHandler);
+            if (bearerTokenResolver != null) {
+                resourceServer.bearerTokenResolver(bearerTokenResolver);
+            }
+        });
+        http.exceptionHandling(exceptions -> exceptions
+                .authenticationEntryPoint(entryPoint)
+                .accessDeniedHandler(deniedHandler));
+        if (csrfDisabled) {
+            http.csrf(AbstractHttpConfigurer::disable);
+        }
+        if (corsEnabled && context != null && context.containsBean(CORS_CONFIGURATION_SOURCE_BEAN_NAME)) {
+            CorsConfigurationSource source = context.getBean(CORS_CONFIGURATION_SOURCE_BEAN_NAME, CorsConfigurationSource.class);
+            http.cors(cors -> cors.configurationSource(source));
         }
     }
 
     @Override
     public void configure(HttpSecurity http) {
-        if (enableExceptionHandler) {
-            JwtExceptionHandlerFilter exceptionFilter = filterConfigurer.buildExceptionHandler();
-            http.addFilterBefore(exceptionFilter, LogoutFilter.class);
+        JwkSetEndpoint endpoint = jwkSetEndpoint;
+        if (endpoint == null) {
+            ApplicationContext context = http.getSharedObject(ApplicationContext.class);
+            endpoint = context == null ? null : context.getBeanProvider(JwkSetEndpoint.class).getIfUnique();
         }
-
-        if (enableValidator) {
-            JwtTokenValidatorFilter validatorFilter = filterConfigurer.buildValidator();
-            http.addFilterBefore(validatorFilter, validatorPosition);
-        }
-
-        if (enableGenerator) {
-            JwtTokenGeneratorFilter generatorFilter = filterConfigurer.buildGenerator();
-            http.addFilterAfter(generatorFilter, generatorPosition);
+        if (jwkSetEndpointEnabled && endpoint != null) {
+            http.addFilterBefore(new JwkSetEndpointFilter(endpoint), BearerTokenAuthenticationFilter.class);
         }
     }
 
-    private void ensureInitialized() {
-        if (filterConfigurer == null || exceptionConfigurer == null) {
-            throw new IllegalStateException("JwtUtil must be configured first via jwtUtil() method");
+    private static AuthenticationManagerResolver<HttpServletRequest> requireResolver(ApplicationContext context) {
+        TrustedIssuersAuthenticationManagerResolver resolver = context == null ? null
+                : context.getBeanProvider(TrustedIssuersAuthenticationManagerResolver.class).getIfUnique();
+        if (resolver == null) {
+            throw new IllegalStateException("No trusted issuers for JwtSecurityConfigurer: annotate the application "
+                    + "with @EnableJwtSecurity, or set authenticationManagerResolver(...)");
         }
+        return resolver;
     }
 
-    /**
-     * Static factory method for fluent API
-     */
-    public static JwtSecurityConfigurer jwt() {
-        return new JwtSecurityConfigurer();
+    private static <T> T bean(ApplicationContext context, String name, Class<T> type, T fallback) {
+        if (context == null) {
+            return fallback;
+        }
+        try {
+            return context.getBean(name, type);
+        } catch (NoSuchBeanDefinitionException ex) {
+            return fallback;
+        }
     }
 }

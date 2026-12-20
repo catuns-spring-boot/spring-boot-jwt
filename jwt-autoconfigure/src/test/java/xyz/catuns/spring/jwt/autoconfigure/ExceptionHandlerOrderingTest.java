@@ -2,11 +2,12 @@ package xyz.catuns.spring.jwt.autoconfigure;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
-import xyz.catuns.spring.base.exception.handler.GlobalExceptionHandler;
 import xyz.catuns.spring.base.exception.handler.ExceptionHandlerSettings;
-import xyz.catuns.spring.jwt.core.exception.JwtSecurityException;
+import xyz.catuns.spring.base.exception.handler.GlobalExceptionHandler;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -17,7 +18,7 @@ import static xyz.catuns.spring.jwt.autoconfigure.JwtSecurityTest.token;
 
 /**
  * spring-boot-base's catch-all {@link GlobalExceptionHandler} (2.0.0, the Boot 4 line) next to this
- * library, as an application that uses both gets them. Token failures must stay 401, not become 500.
+ * library, as an application that uses both gets them. Security failures must stay 401 and 403.
  */
 class ExceptionHandlerOrderingTest {
 
@@ -32,12 +33,17 @@ class ExceptionHandlerOrderingTest {
 
     @RestController
     static class Failing {
-        @GetMapping("/api/jwt-failure")
-        void jwtFailure() {
-            throw new JwtSecurityException("token rejected by the application");
+        @GetMapping("/api/ordering/login-failure")
+        void loginFailure() {
+            throw new BadCredentialsException("bad credentials");
         }
 
-        @GetMapping("/api/boom")
+        @GetMapping("/api/ordering/denied")
+        void denied() {
+            throw new AccessDeniedException("denied");
+        }
+
+        @GetMapping("/api/ordering/boom")
         void boom() {
             throw new IllegalStateException("boom");
         }
@@ -64,16 +70,23 @@ class ExceptionHandlerOrderingTest {
     }
 
     @Test
-    void jwtSecurityExceptionFromController_isUnauthorized() {
+    void authenticationExceptionFromController_isUnauthorized() {
         runner.run(context -> mockMvc(context)
-                .perform(get("/api/jwt-failure").header("Authorization", bearer(token("alice"))))
+                .perform(get("/api/ordering/login-failure").header("Authorization", bearer(token("alice"))))
                 .andExpect(status().isUnauthorized()));
+    }
+
+    @Test
+    void accessDeniedFromController_isForbidden() {
+        runner.run(context -> mockMvc(context)
+                .perform(get("/api/ordering/denied").header("Authorization", bearer(token("alice"))))
+                .andExpect(status().isForbidden()));
     }
 
     @Test
     void otherExceptions_stillReachTheCatchAll() {
         runner.run(context -> mockMvc(context)
-                .perform(get("/api/boom").header("Authorization", bearer(token("alice"))))
+                .perform(get("/api/ordering/boom").header("Authorization", bearer(token("alice"))))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.title").value("IllegalStateException")));
     }

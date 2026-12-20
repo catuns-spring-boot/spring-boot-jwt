@@ -1,21 +1,179 @@
 {
   "properties": [
     {
-      "name": "jwt.entity.enabled",
-      "type": "java.lang.Boolean",
-      "description": "Removed in 2.0: it had no effect.",
+      "name": "jwt.secret",
+      "type": "java.lang.String",
+      "description": "Removed in 2.0. Moved to jwt.keys.secret.",
       "deprecation": {
         "level": "error",
-        "reason": "Removed: it had no effect. @EnableJwtDomain alone turns on domain support."
+        "reason": "Moved to jwt.keys.secret.",
+        "replacement": "jwt.keys.secret"
+      }
+    },
+    {
+      "name": "jwt.entity.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Removed in 2.0. It had no effect; the JPA entities are only in 1.x.",
+      "deprecation": {
+        "level": "error",
+        "reason": "It had no effect; the JPA entities are only in 1.x."
       }
     },
     {
       "name": "jwt.entity.packages",
       "type": "java.util.List<java.lang.String>",
-      "description": "Removed in 2.0: it had no effect.",
+      "description": "Removed in 2.0. It had no effect; the JPA entities are only in 1.x.",
       "deprecation": {
         "level": "error",
-        "reason": "Removed: it had no effect. Use @EnableJwtDomain(scanPackages = ...)."
+        "reason": "It had no effect; the JPA entities are only in 1.x."
+      }
+    },
+    {
+      "name": "jwt.auth.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Removed in 2.0. The user entities and their authentication are only in 1.x; define a UserDetailsService.",
+      "deprecation": {
+        "level": "error",
+        "reason": "The user entities and their authentication are only in 1.x; define a UserDetailsService."
+      }
+    },
+    {
+      "name": "jwt.auth.use-entity-service",
+      "type": "java.lang.Boolean",
+      "description": "Removed in 2.0. The user entities and their authentication are only in 1.x; define a UserDetailsService.",
+      "deprecation": {
+        "level": "error",
+        "reason": "The user entities and their authentication are only in 1.x; define a UserDetailsService."
+      }
+    },
+    {
+      "name": "jwt.security.filter.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Removed in 2.0. Moved to jwt.security.chain.enabled.",
+      "deprecation": {
+        "level": "error",
+        "reason": "Moved to jwt.security.chain.enabled.",
+        "replacement": "jwt.security.chain.enabled"
+      }
+    },
+    {
+      "name": "jwt.security.filter.order",
+      "type": "java.lang.Integer",
+      "description": "Removed in 2.0. Moved to jwt.security.chain.order.",
+      "deprecation": {
+        "level": "error",
+        "reason": "Moved to jwt.security.chain.order.",
+        "replacement": "jwt.security.chain.order"
+      }
+    },
+    {
+      "name": "jwt.security.filter.validator",
+      "type": "java.lang.Boolean",
+      "description": "Removed in 2.0. Tokens are always validated, by Spring Security's bearer token filter.",
+      "deprecation": {
+        "level": "error",
+        "reason": "Tokens are always validated, by Spring Security's bearer token filter."
+      }
+    },
+    {
+      "name": "jwt.security.filter.generator",
+      "type": "java.lang.Boolean",
+      "description": "Removed in 2.0. Tokens are issued by the application (TokenIssuer), not by a filter.",
+      "deprecation": {
+        "level": "error",
+        "reason": "Tokens are issued by the application (TokenIssuer), not by a filter."
+      }
+    },
+    {
+      "name": "jwt.security.filter.exception-handler",
+      "type": "java.lang.Boolean",
+      "description": "Removed in 2.0. Token failures are always answered with 401 problem details.",
+      "deprecation": {
+        "level": "error",
+        "reason": "Token failures are always answered with 401 problem details."
+      }
+    },
+    {
+      "name": "jwt.security.exception.include-message",
+      "type": "java.lang.Boolean",
+      "description": "Removed in 2.0. Moved to jwt.security.problem.include-message.",
+      "deprecation": {
+        "level": "error",
+        "reason": "Moved to jwt.security.problem.include-message.",
+        "replacement": "jwt.security.problem.include-message"
+      }
+    },
+    {
+      "name": "jwt.security.exception.include-stack-trace",
+      "type": "java.lang.Boolean",
+      "description": "Removed in 2.0. Error responses never include stack traces.",
+      "deprecation": {
+        "level": "error",
+        "reason": "Error responses never include stack traces."
+      }
+    },
+    {
+      "name": "jwt.security.exception.include-path",
+      "type": "java.lang.Boolean",
+      "description": "Removed in 2.0. Problem details always include the path, as instance.",
+      "deprecation": {
+        "level": "error",
+        "reason": "Problem details always include the path, as instance."
+      }
+    },
+    {
+      "name": "jwt.security.validation.header-name",
+      "type": "java.lang.String",
+      "description": "Removed in 2.0. Moved to jwt.security.bearer.header-name.",
+      "deprecation": {
+        "level": "error",
+        "reason": "Moved to jwt.security.bearer.header-name.",
+        "replacement": "jwt.security.bearer.header-name"
+      }
+    },
+    {
+      "name": "jwt.security.validation.token-prefix",
+      "type": "java.lang.String",
+      "description": "Removed in 2.0. Bearer tokens always use the Bearer prefix (RFC 6750).",
+      "deprecation": {
+        "level": "error",
+        "reason": "Bearer tokens always use the Bearer prefix (RFC 6750)."
+      }
+    },
+    {
+      "name": "jwt.security.generation.header-name",
+      "type": "java.lang.String",
+      "description": "Removed in 2.0. Tokens are issued by the application (TokenIssuer), not by a filter.",
+      "deprecation": {
+        "level": "error",
+        "reason": "Tokens are issued by the application (TokenIssuer), not by a filter."
+      }
+    },
+    {
+      "name": "jwt.security.generation.token-prefix",
+      "type": "java.lang.String",
+      "description": "Removed in 2.0. Tokens are issued by the application (TokenIssuer), not by a filter.",
+      "deprecation": {
+        "level": "error",
+        "reason": "Tokens are issued by the application (TokenIssuer), not by a filter."
+      }
+    },
+    {
+      "name": "jwt.security.generation.expiration-header-name",
+      "type": "java.lang.String",
+      "description": "Removed in 2.0. Tokens are issued by the application (TokenIssuer), not by a filter.",
+      "deprecation": {
+        "level": "error",
+        "reason": "Tokens are issued by the application (TokenIssuer), not by a filter."
+      }
+    },
+    {
+      "name": "jwt.security.generation.paths",
+      "type": "java.util.List<java.lang.String>",
+      "description": "Removed in 2.0. Tokens are issued by the application (TokenIssuer), not by a filter.",
+      "deprecation": {
+        "level": "error",
+        "reason": "Tokens are issued by the application (TokenIssuer), not by a filter."
       }
     }
   ]
