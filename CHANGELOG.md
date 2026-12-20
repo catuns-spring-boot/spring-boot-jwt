@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.1](https://github.com/catuns-spring-boot/spring-boot-jwt/compare/v2.0.0...v2.0.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* accept issuers that are names, not URLs ([379d459](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/379d4598c506a1ebf110a935481846d0afe36307))
+* accept issuers that are names, not URLs ([fe7027a](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/fe7027a3be1f166fd3b3543130d38cdee31c76d0))
+
 ## [2.0.0](https://github.com/catuns-spring-boot/spring-boot-jwt/compare/v1.0.5...v2.0.0) (2026-12-20)
 
 A redesign on Spring Boot 4.2: bearer token security for servlet applications and the services that call each other, on Spring Security 7's resource server. See [MIGRATION.md](https://github.com/catuns-spring-boot/spring-boot-jwt/blob/v2.0.0/MIGRATION.md) to upgrade from 1.x; applications on Spring Boot 3 stay on 1.0.x (branch `1.x`).
