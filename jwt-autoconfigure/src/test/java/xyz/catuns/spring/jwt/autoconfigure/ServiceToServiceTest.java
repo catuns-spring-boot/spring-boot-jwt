@@ -59,10 +59,12 @@ class ServiceToServiceTest {
 
     private static ConfigurableApplicationContext start(String... properties) {
         SpringApplication application = new SpringApplication(Service.class);
-        String[] args = new String[properties.length + 1];
+        // jwt-login is on the test classpath, and these services have no users
+        String[] args = new String[properties.length + 2];
         args[0] = "--server.port=0";
+        args[1] = "--jwt.login.enabled=false";
         for (int i = 0; i < properties.length; i++) {
-            args[i + 1] = "--" + properties[i];
+            args[i + 2] = "--" + properties[i];
         }
         return application.run(args);
     }

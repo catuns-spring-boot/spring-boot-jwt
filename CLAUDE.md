@@ -41,6 +41,9 @@ spring-boot-jwt (root aggregator, not published)
 │                             TrustedIssuersAuthenticationManagerResolver
 ├── jwt-client                outgoing calls: ServiceTokenProvider/Interceptor (self-signed, per audience,
 │                             cached), ClientCredentialsInterceptors (optional oauth2-client), JwtClients
+├── jwt-login                 /auth/token, /auth/refresh, /auth/logout (LoginEndpointFilter via a
+│                             JwtSecurityExtension), RefreshTokens (rotation, reuse revokes the family),
+│                             stores in memory or JDBC (schema.sql), revocation by jti
 ├── jwt-autoconfigure         auto-configuration, @EnableJwtSecurity
 ├── jwt-spring-boot-starter   the dependency applications add
 └── jwt-test                  test scope for applications: TestTokens (bean, own TokenIssuer), TestIssuer
@@ -51,7 +54,7 @@ spring-boot-jwt (root aggregator, not published)
 
 - Listed in `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`:
   `JwtAutoConfiguration` (keys, `TokenIssuer`, `TrustedIssuers`), `JwtSecurityAutoConfiguration` and
-  `JwtClientAutoConfiguration`.
+  `JwtClientAutoConfiguration` and `JwtLoginAutoConfiguration`.
   `jwt.enabled=false` turns them both off.
 - `JwtKeys` exists only when `jwt.keys.secret` or `jwt.keys.private-key` is set; `TokenIssuer` then
   needs `jwt.issuer`. A pure resource server sets only `jwt.trust.issuers`.
@@ -87,6 +90,15 @@ spring-boot-jwt (root aggregator, not published)
   `AuthenticationFailureReason`. A failure's authentication is `RejectedCredentials` (`unknown`):
   a bearer token's name is the token. `AuthenticationMetrics` counts `jwt.authentication` when there
   is a `MeterRegistry`; tag values never come from a rejected credential.
+- Extensions: `JwtSecurityExtension` beans add to every chain of the configurer
+  (`withoutExtensions()` per chain); jwt-login adds its endpoint filter before the bearer filter.
+- Login (jwt-login on the classpath, not in the starter): needs `TokenIssuer` and a
+  `UserDetailsService` (fails startup otherwise). Refresh tokens are random, stored as SHA-256,
+  rotated on each use; a reused one revokes its family. Refresh reloads the account (status,
+  authorities). Logout revokes the access token's `jti`: the self issuer gets the `RevokedTokens`
+  bean. `jwt.login.store=auto` uses JDBC with a DataSource, memory otherwise (with a warning); the
+  JDBC tables are checked at startup unless `jwt.login.jdbc.initialize-schema=true` creates them.
+  Every rejected credential gets the same 401 detail; only a missing one differs.
 - `SecurityExceptionAdvice` answers `AuthenticationException`/`AccessDeniedException` thrown from
   controllers with the same 401/403, ahead of catch-all handlers.
 - Clients: `jwt.client.registrations.<name>` builds `JwtClients`. `service-token` (the default)
@@ -100,7 +112,7 @@ spring-boot-jwt (root aggregator, not published)
 ## Properties
 
 `jwt.*` (enabled, issuer, expiration, `keys.*`, `jwks.*`, `trust.*`) and `jwt.security.*`
-(public-paths, `chain.*`, `cors.*`, `problem.*`, `bearer.*`, `api-keys.*`) and `jwt.client.registrations.*`. A missing or short secret, a bad PEM or
+(public-paths, `chain.*`, `cors.*`, `problem.*`, `bearer.*`, `api-keys.*`), `jwt.client.registrations.*` and `jwt.login.*`. A missing or short secret, a bad PEM or
 an incomplete trusted issuer fails startup naming the property. Every removed 1.x property is in
 `additional-spring-configuration-metadata.json` at level `error`, with a replacement where there is
 one. Fix wrong property names instead of adding aliases.
@@ -118,6 +130,8 @@ one. Fix wrong property names instead of adding aliases.
 - `jwt-test` has its own test-only auto-configuration (`JwtTestAutoConfiguration`, `TestTokens`) and
   is tested as an application uses it: `@SpringBootTest` on `TestApplication`. A nested
   `@TestConfiguration` is not picked up with explicit `classes`: `@Import` it.
+- jwt-login and H2 are on jwt-autoconfigure's test classpath: tests with the full
+  auto-configuration and no users set `jwt.login.enabled=false`; `LoginTest` covers login.
 - Write a suspected bug as a `@Disabled` test, confirm it fails, then fix it in its own `fix:` commit.
 
 ## Build and publishing

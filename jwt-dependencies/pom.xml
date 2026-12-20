@@ -62,6 +62,11 @@
             </dependency>
             <dependency>
                 <groupId>xyz.catuns.spring</groupId>
+                <artifactId>jwt-login</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>xyz.catuns.spring</groupId>
                 <artifactId>jwt-test</artifactId>
                 <version>${revision}</version>
             </dependency>

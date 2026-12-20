@@ -36,6 +36,7 @@
         <module>jwt-core</module>
         <module>jwt-security</module>
         <module>jwt-client</module>
+        <module>jwt-login</module>
         <module>jwt-autoconfigure</module>
         <module>jwt-spring-boot-starter</module>
         <module>jwt-test</module>

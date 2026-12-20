@@ -51,6 +51,7 @@ public final class JwtSecurityConfigurer extends AbstractHttpConfigurer<JwtSecur
     private boolean corsEnabled = true;
     private ApiKeyAuthentication apiKeys;
     private boolean apiKeysEnabled = true;
+    private boolean extensionsEnabled = true;
     private AuthenticationEntryPoint resolvedEntryPoint;
 
     public static JwtSecurityConfigurer jwt() {
@@ -98,6 +99,12 @@ public final class JwtSecurityConfigurer extends AbstractHttpConfigurer<JwtSecur
     /** Does not accept API keys in this chain. */
     public JwtSecurityConfigurer withoutApiKeys() {
         this.apiKeysEnabled = false;
+        return this;
+    }
+
+    /** Leaves out the {@link JwtSecurityExtension} beans, such as login endpoints, from this chain. */
+    public JwtSecurityConfigurer withoutExtensions() {
+        this.extensionsEnabled = false;
         return this;
     }
 
@@ -175,6 +182,10 @@ public final class JwtSecurityConfigurer extends AbstractHttpConfigurer<JwtSecur
             SecurityContextHolderStrategy strategy = http.getSharedObject(SecurityContextHolderStrategy.class);
             filter.setSecurityContextHolderStrategy(strategy != null ? strategy : SecurityContextHolder.getContextHolderStrategy());
             http.addFilterAfter(filter, BearerTokenAuthenticationFilter.class);
+        }
+        if (extensionsEnabled && context != null) {
+            context.getBeanProvider(JwtSecurityExtension.class).orderedStream()
+                    .forEach(extension -> extension.configure(http, resolvedEntryPoint));
         }
     }
 

@@ -23,6 +23,7 @@ import xyz.catuns.spring.jwt.core.token.JwtClaimsCustomizer;
 import xyz.catuns.spring.jwt.core.token.TokenIssuer;
 import xyz.catuns.spring.jwt.core.trust.AuthoritiesPreset;
 import xyz.catuns.spring.jwt.core.trust.ClaimAuthoritiesConverter;
+import xyz.catuns.spring.jwt.core.trust.RevokedTokens;
 import xyz.catuns.spring.jwt.core.trust.TrustedIssuer;
 import xyz.catuns.spring.jwt.core.trust.TrustedIssuers;
 
@@ -96,7 +97,8 @@ public class JwtAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public TrustedIssuers trustedIssuers(ObjectProvider<JwtKeys> keys, ObjectProvider<TrustedIssuer> beans) {
+    public TrustedIssuers trustedIssuers(ObjectProvider<JwtKeys> keys, ObjectProvider<TrustedIssuer> beans,
+                                         ObjectProvider<RevokedTokens> revocations) {
         List<TrustedIssuer> issuers = new ArrayList<>();
         JwtKeys ownKeys = keys.getIfAvailable();
         if (properties.trust().self() && ownKeys != null && properties.issuer() != null) {
@@ -104,6 +106,7 @@ public class JwtAutoConfiguration {
                     .keys(ownKeys)
                     .audiences(List.of(properties.issuer()))
                     .authorities(AuthoritiesPreset.AUTHORITIES.converter())
+                    .revocations(revocations.getIfUnique())
                     .build());
         }
         for (JwtProperties.Issuer issuer : properties.trust().issuers()) {

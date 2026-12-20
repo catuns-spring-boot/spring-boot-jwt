@@ -29,7 +29,14 @@ public final class ProblemResponses {
         this.includeMessage = includeMessage;
     }
 
-    void write(HttpServletRequest request, HttpServletResponse response, HttpStatus status,
+    /**
+     * Writes a problem detail, unless the response is committed.
+     *
+     * @param genericDetail the detail shown unless messages are included
+     * @param message       the exception's message, shown when they are
+     * @param errorCode     the {@code error} member, such as {@code invalid_token}; {@code null} for none
+     */
+    public void write(HttpServletRequest request, HttpServletResponse response, HttpStatus status,
                String genericDetail, String message, String errorCode) throws IOException {
         if (response.isCommitted()) {
             return;

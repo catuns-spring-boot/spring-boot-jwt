@@ -20,6 +20,10 @@ public final class AuthenticationEvents {
     public static final String BEARER = "bearer";
     /** Authenticated by an API key. */
     public static final String API_KEY = "api-key";
+    /** A login with a username and password. */
+    public static final String PASSWORD = "password";
+    /** A login renewed with a refresh token. */
+    public static final String REFRESH_TOKEN = "refresh-token";
     /** The issuer tag of an API key, which has none. */
     public static final String NO_ISSUER = "none";
 
@@ -47,6 +51,11 @@ public final class AuthenticationEvents {
     }
 
     public void success(Authentication authentication) {
+        success(authentication, method(authentication));
+    }
+
+    /** A success by a method of its own, such as {@link #PASSWORD}. */
+    public void success(Authentication authentication, String method) {
         if (authentication == null || authentication instanceof AnonymousAuthenticationToken) {
             return;
         }
@@ -54,12 +63,15 @@ public final class AuthenticationEvents {
         if (authentication instanceof JwtAuthenticationToken jwt && jwt.getToken().getIssuer() != null) {
             issuer = jwt.getToken().getIssuer().toString();
         }
-        publisher.publishEvent(new JwtAuthenticationSuccessEvent(authentication, method(authentication), issuer));
+        publisher.publishEvent(new JwtAuthenticationSuccessEvent(authentication, method, issuer));
     }
 
     public void failure(Authentication authentication, AuthenticationException exception) {
-        AuthenticationFailureReason reason = AuthenticationFailureReason.of(exception, authentication);
-        String method = method(authentication);
+        failure(method(authentication), AuthenticationFailureReason.of(exception, authentication), exception);
+    }
+
+    /** A failure by a method of its own, with its reason. */
+    public void failure(String method, AuthenticationFailureReason reason, AuthenticationException exception) {
         log.debug("Rejected {} credentials: {}", method, reason.tag());
         // Never the credential itself: a bearer token's name is the token
         publisher.publishEvent(new JwtAuthenticationFailureEvent(new RejectedCredentials(method), exception, method, reason));

@@ -27,8 +27,18 @@ public enum AuthenticationFailureReason {
     INVALID_SIGNATURE,
     /** The token is not a JWT. */
     MALFORMED,
+    /** The token has been revoked, such as at logout. */
+    REVOKED,
     /** The API key is unknown or expired. */
     INVALID_API_KEY,
+    /** A login with a wrong username or password. */
+    INVALID_CREDENTIALS,
+    /** A login or refresh for an account that is disabled, locked or expired. */
+    ACCOUNT_UNAVAILABLE,
+    /** The refresh token is unknown, expired or revoked. */
+    INVALID_REFRESH_TOKEN,
+    /** A refresh token was used twice: its whole family is revoked. */
+    REFRESH_TOKEN_REUSED,
     /** Any other reason. */
     INVALID_TOKEN;
 
@@ -67,6 +77,9 @@ public enum AuthenticationFailureReason {
             }
             if (description.contains("iss claim")) {
                 return UNTRUSTED_ISSUER;
+            }
+            if (description.contains("has been revoked")) {
+                return REVOKED;
             }
         }
         return INVALID_TOKEN;
