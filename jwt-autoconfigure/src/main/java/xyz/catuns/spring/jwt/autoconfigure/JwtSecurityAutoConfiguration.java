@@ -1,5 +1,6 @@
 package xyz.catuns.spring.jwt.autoconfigure;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -15,9 +16,11 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.ConditionContext;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.type.AnnotatedTypeMetadata;
@@ -44,6 +47,8 @@ import xyz.catuns.spring.jwt.security.OrderedSecurityFilterChain;
 import xyz.catuns.spring.jwt.security.apikey.ApiKeyAuthentication;
 import xyz.catuns.spring.jwt.security.authentication.TrustedIssuersAuthenticationManagerResolver;
 import xyz.catuns.spring.jwt.security.configurer.JwtSecurityConfigurer;
+import xyz.catuns.spring.jwt.security.event.AuthenticationEvents;
+import xyz.catuns.spring.jwt.security.event.AuthenticationMetrics;
 import xyz.catuns.spring.jwt.security.jwks.JwkSetEndpoint;
 import xyz.catuns.spring.jwt.security.problem.ProblemAccessDeniedHandler;
 import xyz.catuns.spring.jwt.security.problem.ProblemAuthenticationEntryPoint;
@@ -119,9 +124,17 @@ public class JwtSecurityAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public TrustedIssuersAuthenticationManagerResolver trustedIssuersAuthenticationManagerResolver(TrustedIssuers issuers) {
+    public TrustedIssuersAuthenticationManagerResolver trustedIssuersAuthenticationManagerResolver(
+            TrustedIssuers issuers, AuthenticationEvents events) {
         log.debug("Accepting tokens from {}", issuers);
-        return new TrustedIssuersAuthenticationManagerResolver(issuers);
+        return new TrustedIssuersAuthenticationManagerResolver(issuers, events);
+    }
+
+    /** Success and failure events for bearer tokens and API keys; Actuator audits them. */
+    @Bean
+    @ConditionalOnMissingBean
+    public AuthenticationEvents jwtAuthenticationEvents(ApplicationEventPublisher publisher) {
+        return new AuthenticationEvents(publisher);
     }
 
     @Bean
@@ -160,8 +173,22 @@ public class JwtSecurityAutoConfiguration {
     @ConditionalOnMissingBean
     @ConditionalOnBean(ApiKeyStore.class)
     @ConditionalOnProperty(prefix = "jwt.security.api-keys", name = "enabled", havingValue = "true", matchIfMissing = true)
-    public ApiKeyAuthentication apiKeyAuthentication(ApiKeyStore store, ObjectProvider<Clock> clock) {
-        return new ApiKeyAuthentication(properties.apiKeys().headerName(), store, clock.getIfAvailable(Clock::systemUTC));
+    public ApiKeyAuthentication apiKeyAuthentication(ApiKeyStore store, ObjectProvider<Clock> clock,
+                                                     AuthenticationEvents events) {
+        return new ApiKeyAuthentication(properties.apiKeys().headerName(), store, clock.getIfAvailable(Clock::systemUTC),
+                events);
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnClass(MeterRegistry.class)
+    static class MetricsConfiguration {
+
+        /** {@code jwt.authentication} counts, when the application has a MeterRegistry. */
+        @Bean
+        @ConditionalOnMissingBean
+        AuthenticationMetrics jwtAuthenticationMetrics(ObjectProvider<MeterRegistry> registry) {
+            return new AuthenticationMetrics(registry::getIfUnique);
+        }
     }
 
     /** Any entry of {@code jwt.security.api-keys.keys}, complete or not, so a bad one fails startup. */

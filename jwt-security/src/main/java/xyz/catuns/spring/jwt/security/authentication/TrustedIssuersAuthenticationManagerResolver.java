@@ -9,6 +9,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.oauth2.server.resource.authentication.JwtIssuerAuthenticationManagerResolver;
 import xyz.catuns.spring.jwt.core.trust.TrustedIssuer;
 import xyz.catuns.spring.jwt.core.trust.TrustedIssuers;
+import xyz.catuns.spring.jwt.security.event.AuthenticationEvents;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -22,9 +23,19 @@ public final class TrustedIssuersAuthenticationManagerResolver
 
     private final TrustedIssuers issuers;
     private final JwtIssuerAuthenticationManagerResolver delegate;
+    private final AuthenticationEvents events;
 
     public TrustedIssuersAuthenticationManagerResolver(TrustedIssuers issuers) {
+        this(issuers, null);
+    }
+
+    /**
+     * @param events publishes the outcome of each authentication, untrusted issuers and malformed
+     *               tokens included; {@code null} for none
+     */
+    public TrustedIssuersAuthenticationManagerResolver(TrustedIssuers issuers, AuthenticationEvents events) {
         this.issuers = issuers;
+        this.events = events;
         Map<String, AuthenticationManager> managers = new LinkedHashMap<>();
         for (TrustedIssuer issuer : issuers.all()) {
             managers.put(issuer.issuer(), manager(issuer));
@@ -43,7 +54,8 @@ public final class TrustedIssuersAuthenticationManagerResolver
 
     @Override
     public AuthenticationManager resolve(HttpServletRequest request) {
-        return delegate.resolve(request);
+        AuthenticationManager manager = delegate.resolve(request);
+        return events == null ? manager : events.publishing(manager);
     }
 
     public TrustedIssuers issuers() {

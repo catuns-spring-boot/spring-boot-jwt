@@ -36,7 +36,8 @@ spring-boot-jwt (root aggregator, not published)
 ├── jwt-core                  JwtKeys, PemKeys, TokenIssuer, TrustedIssuer(s), AuthoritiesPreset,
 │                             ApiKey/ApiKeyStore/ApiKeys (generate, SHA-256 hash)
 ├── jwt-security              JwtSecurityConfigurer (http.with DSL), problem details, JWK set endpoint,
-│                             ApiKeyAuthentication (filter after the bearer filter),
+│                             ApiKeyAuthentication (filter after the bearer filter), AuthenticationEvents
+│                             and AuthenticationMetrics (optional Micrometer),
 │                             TrustedIssuersAuthenticationManagerResolver
 ├── jwt-client                outgoing calls: ServiceTokenProvider/Interceptor (self-signed, per audience,
 │                             cached), ClientCredentialsInterceptors (optional oauth2-client), JwtClients
@@ -80,6 +81,12 @@ spring-boot-jwt (root aggregator, not published)
   turns on `ApiKeyAuthentication`; the configurer adds its filter after the bearer token filter
   (a valid token wins; `withoutApiKeys()` per chain). Only hashes are stored and looked up; scopes
   become `SCOPE_`; unknown and expired keys fail alike. A key given as its own hash fails startup.
+- Events: `AuthenticationEvents` wraps the issuer resolver's and API keys' managers (their
+  `ProviderManager`s have no publisher) and publishes `JwtAuthenticationSuccessEvent`/
+  `JwtAuthenticationFailureEvent` (Actuator audits them) with method, issuer and a bounded
+  `AuthenticationFailureReason`. A failure's authentication is `RejectedCredentials` (`unknown`):
+  a bearer token's name is the token. `AuthenticationMetrics` counts `jwt.authentication` when there
+  is a `MeterRegistry`; tag values never come from a rejected credential.
 - `SecurityExceptionAdvice` answers `AuthenticationException`/`AccessDeniedException` thrown from
   controllers with the same 401/403, ahead of catch-all handlers.
 - Clients: `jwt.client.registrations.<name>` builds `JwtClients`. `service-token` (the default)
