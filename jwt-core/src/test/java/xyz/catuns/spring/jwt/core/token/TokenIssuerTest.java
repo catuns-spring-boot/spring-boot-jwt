@@ -7,7 +7,9 @@ import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtValidationException;
@@ -23,6 +25,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
@@ -56,6 +59,21 @@ class TokenIssuerTest {
         assertThat(ClaimAuthoritiesConverter.AUTHORITIES.convert(jwt)).extracting(Object::toString)
                 .containsExactly("ROLE_ADMIN", "orders:read");
         assertThat(Duration.between(token.issuedAt(), token.expiresAt())).isEqualTo(Duration.ofMinutes(5));
+    }
+
+    /**
+     * Spring Security 7 adds a factor authority (FACTOR_PASSWORD) for how this login happened. It
+     * describes the login, not the user: in a token it would satisfy factor rules for as long as
+     * the token lives, and wherever the token is sent.
+     */
+    @Test
+    void factorAuthorities_areNotWrittenIntoTokens() {
+        List<GrantedAuthority> authorities = new ArrayList<>(AuthorityUtils.createAuthorityList("ROLE_ADMIN"));
+        authorities.add(FactorGrantedAuthority.fromAuthority(FactorGrantedAuthority.PASSWORD_AUTHORITY));
+        JwtToken token = issuer.issue(new UsernamePasswordAuthenticationToken("alice", null, authorities));
+
+        assertThat(decoder(List.of(ORDERS)).decode(token.value()).getClaimAsStringList("authorities"))
+                .containsExactly("ROLE_ADMIN");
     }
 
     @Test

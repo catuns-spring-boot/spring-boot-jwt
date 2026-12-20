@@ -55,9 +55,9 @@ spring-boot-jwt (root aggregator, not published)
 ## Auto-configuration
 
 - Listed in `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`:
-  `JwtAutoConfiguration` (keys, `TokenIssuer`, `TrustedIssuers`), `JwtSecurityAutoConfiguration` and
+  `JwtAutoConfiguration` (keys, `TokenIssuer`, `TrustedIssuers`), `JwtSecurityAutoConfiguration`,
   `JwtClientAutoConfiguration`, `JwtLoginAutoConfiguration` and `JwtBffAutoConfiguration`.
-  `jwt.enabled=false` turns them both off.
+  `jwt.enabled=false` turns them all off.
 - `JwtKeys` exists only when `jwt.keys.secret` or `jwt.keys.private-key` is set; `TokenIssuer` then
   needs `jwt.issuer`. A pure resource server sets only `jwt.trust.issuers`.
 - `TrustedIssuers`: this service itself (audience `jwt.issuer`, `authorities` claim), each
@@ -94,6 +94,7 @@ spring-boot-jwt (root aggregator, not published)
   is a `MeterRegistry`; tag values never come from a rejected credential.
 - Extensions: `JwtSecurityExtension` beans add to every chain of the configurer
   (`withoutExtensions()` per chain); jwt-login adds its endpoint filter before the bearer filter.
+- `TokenRequest.of(Authentication)` leaves out factor authorities (`FACTOR_PASSWORD`): they describe the login.
 - Login (jwt-login on the classpath, not in the starter): needs `TokenIssuer` and a
   `UserDetailsService` (fails startup otherwise). Refresh tokens are random, stored as SHA-256,
   rotated on each use; a reused one revokes its family. Refresh reloads the account (status,
@@ -143,7 +144,15 @@ one. Fix wrong property names instead of adding aliases.
 - `BffTest`: spring-security-test's `csrf()` sends a masked `X-CSRF-TOKEN`, not what an SPA sends;
   use `xsrf(mvc)` (the `XSRF-TOKEN` cookie back as cookie and `X-XSRF-TOKEN`). `oidcLogin()` has its
   own registration unless given one.
+- `LegacyTokenTest` checks MIGRATION.md's configuration for accepting 1.x tokens (jjwt HS256/384/512,
+  comma-separated `authorities`, no `aud`): keep the two in step.
 - Write a suspected bug as a `@Disabled` test, confirm it fails, then fix it in its own `fix:` commit.
+
+## Documentation
+
+`README.md` (2.0 usage, one section per feature) and `MIGRATION.md` (1.x to 2.0). Update them with
+any change to properties, defaults or behaviour; check snippets against the code (method signatures,
+property names).
 
 ## Build and publishing
 

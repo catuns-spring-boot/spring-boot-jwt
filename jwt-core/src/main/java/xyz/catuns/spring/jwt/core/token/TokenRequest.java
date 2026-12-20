@@ -2,6 +2,7 @@ package xyz.catuns.spring.jwt.core.token;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.FactorGrantedAuthority;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -29,11 +30,15 @@ public record TokenRequest(String subject, Set<String> authorities, List<String>
         audiences = audiences == null ? List.of() : List.copyOf(audiences);
     }
 
-    /** A token for an authenticated user, with its authorities. */
+    /**
+     * A token for an authenticated user, with its authorities. Factor authorities, such as
+     * {@code FACTOR_PASSWORD}, are left out: they describe this login, not the user, and would
+     * otherwise satisfy factor rules wherever and for as long as the token is used.
+     */
     public static TokenRequest of(Authentication authentication) {
         Set<String> authorities = new LinkedHashSet<>();
         for (GrantedAuthority authority : authentication.getAuthorities()) {
-            if (authority.getAuthority() != null) {
+            if (authority.getAuthority() != null && !(authority instanceof FactorGrantedAuthority)) {
                 authorities.add(authority.getAuthority());
             }
         }
