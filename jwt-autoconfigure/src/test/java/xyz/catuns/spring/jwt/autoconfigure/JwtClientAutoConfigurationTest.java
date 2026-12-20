@@ -190,6 +190,35 @@ class JwtClientAutoConfigurationTest {
     }
 
     @Test
+    void apiKey_isSentInItsHeader() {
+        runner.withPropertyValues("jwt.client.registrations.partner.type=api-key",
+                        "jwt.client.registrations.partner.api-key=ak_secret",
+                        "jwt.client.registrations.partner.header-name=Authorization",
+                        "jwt.client.registrations.partner.base-url=" + url())
+                .run(context -> {
+                    call(context.getBean(JwtClients.class), "partner");
+                    assertThat(authorizations).containsExactly("ak_secret");
+                });
+    }
+
+    @Test
+    void apiKey_missing_failsAtStartup() {
+        runner.withPropertyValues("jwt.client.registrations.partner.type=api-key")
+                .run(context -> assertThat(context).getFailure()
+                        .hasStackTraceContaining("Invalid jwt.client.registrations.partner: api-key is required"));
+    }
+
+    @Test
+    void apiKey_onAServiceToken_failsAtStartup() {
+        runner.withPropertyValues("jwt.keys.secret=" + Keys.SECRET, "jwt.issuer=" + ORDERS,
+                        "jwt.client.registrations.billing.audience=" + BILLING,
+                        "jwt.client.registrations.billing.api-key=ak_secret")
+                .run(context -> assertThat(context).getFailure()
+                        .hasStackTraceContaining("api-key is only read by type api-key")
+                        .hasStackTraceContaining("Invalid jwt.client.registrations.billing"));
+    }
+
+    @Test
     void noRegistrations_emptyClients() {
         runner.run(context -> assertThat(context.getBean(JwtClients.class).names()).isEmpty());
     }
