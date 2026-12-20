@@ -41,7 +41,9 @@ spring-boot-jwt (root aggregator, not published)
 ├── jwt-client                outgoing calls: ServiceTokenProvider/Interceptor (self-signed, per audience,
 │                             cached), ClientCredentialsInterceptors (optional oauth2-client), JwtClients
 ├── jwt-autoconfigure         auto-configuration, @EnableJwtSecurity
-└── jwt-spring-boot-starter   the dependency applications add
+├── jwt-spring-boot-starter   the dependency applications add
+└── jwt-test                  test scope for applications: TestTokens (bean, own TokenIssuer), TestIssuer
+                              (stand-in IdP/service), @WithJwt, JwtRequestPostProcessors.bearer/apiKey
 ```
 
 ## Auto-configuration
@@ -106,6 +108,9 @@ one. Fix wrong property names instead of adding aliases.
 - `ServiceToServiceTest` starts two real servers: one trusts the other through its JWK set URL, and
   calls it through `JwtClients`. `JwtClientAutoConfigurationTest` uses a JDK `HttpServer` as the
   called service and the identity provider's token endpoint.
+- `jwt-test` has its own test-only auto-configuration (`JwtTestAutoConfiguration`, `TestTokens`) and
+  is tested as an application uses it: `@SpringBootTest` on `TestApplication`. A nested
+  `@TestConfiguration` is not picked up with explicit `classes`: `@Import` it.
 - Write a suspected bug as a `@Disabled` test, confirm it fails, then fix it in its own `fix:` commit.
 
 ## Build and publishing

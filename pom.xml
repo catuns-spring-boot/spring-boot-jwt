@@ -38,6 +38,7 @@
         <module>jwt-client</module>
         <module>jwt-autoconfigure</module>
         <module>jwt-spring-boot-starter</module>
+        <module>jwt-test</module>
     </modules>
     <scm>
         <url>${git.url}</url>
