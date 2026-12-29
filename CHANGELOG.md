@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.0.2](https://github.com/catuns-spring-boot/spring-boot-jwt/compare/v2.0.1...v2.0.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* keep the default JWT chain when Actuator is present ([2a8363b](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/2a8363b4f7fffd34c0ea0ebee50b91b2fa8de13f))
+* keep the default JWT chain when Actuator is present ([7e39f49](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/7e39f490fe6b7af26cf13812bd8184c451a54c2f)), closes [#24](https://github.com/catuns-spring-boot/spring-boot-jwt/issues/24)
+* let health probes through the default BFF chain ([124b0a6](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/124b0a618a9ee3211a34e20461404f486df47bf3))
+* let health probes through the default BFF chain ([2cae13b](https://github.com/catuns-spring-boot/spring-boot-jwt/commit/2cae13b6ab0a21023564fcd1966212f0010786bd))
+
 ## [2.0.1](https://github.com/catuns-spring-boot/spring-boot-jwt/compare/v2.0.0...v2.0.1) (2026-12-20)
 
 ### Bug Fixes
