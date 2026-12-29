@@ -69,7 +69,9 @@ import java.util.Map;
 @AutoConfiguration(after = JwtAutoConfiguration.class, before = ServletWebSecurityAutoConfiguration.class,
         beforeName = {
         "org.springframework.boot.security.oauth2.server.resource.autoconfigure.web.OAuth2ResourceServerWebSecurityAutoConfiguration",
-        "org.springframework.boot.security.oauth2.client.autoconfigure.servlet.OAuth2ClientWebSecurityAutoConfiguration"})
+        "org.springframework.boot.security.oauth2.client.autoconfigure.servlet.OAuth2ClientWebSecurityAutoConfiguration",
+        // Actuator: its chain covers every request and would make the default JWT chain back off
+        "org.springframework.boot.security.autoconfigure.actuate.web.servlet.ManagementWebSecurityAutoConfiguration"})
 @ConditionalOnBean(JwtSecurityMarkerConfiguration.Marker.class)
 @EnableConfigurationProperties(JwtSecurityProperties.class)
 @ConditionalOnProperty(prefix = "jwt", name = "enabled", havingValue = "true", matchIfMissing = true)

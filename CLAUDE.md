@@ -69,8 +69,10 @@ spring-boot-jwt (root aggregator, not published)
 - Security is opt-in: `@EnableJwtSecurity` imports `JwtSecurityMarkerConfiguration`, whose marker
   bean `JwtSecurityAutoConfiguration` requires. It must stay a real auto-configuration (not
   `@Import`ed): its `@ConditionalOnMissingBean(SecurityFilterChain.class)` needs the application's
-  beans registered first. It runs before `ServletWebSecurityAutoConfiguration` and Boot's resource
-  server web security (by name).
+  beans registered first. It runs before `ServletWebSecurityAutoConfiguration` and, by name, Boot's
+  resource server, OAuth2 client and management (Actuator) web security: each has a chain that would
+  make this one back off. Ordering tests belong in jwt-test (`ActuatorTest`): the OAuth2 client
+  module on jwt-autoconfigure's test classpath hides a missing entry.
 - `JwtSecurityConfigurer.jwt()` is not a bean: one new instance per chain. It takes what is not set on
   it from beans (`TrustedIssuersAuthenticationManagerResolver`, the beans named
   `jwtAuthenticationEntryPoint`, `jwtAccessDeniedHandler`, `corsConfigurationSource`, and

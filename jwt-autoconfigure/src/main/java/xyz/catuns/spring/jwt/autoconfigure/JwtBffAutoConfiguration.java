@@ -26,11 +26,13 @@ import xyz.catuns.spring.jwt.security.problem.ProblemResponses;
  * A backend for a single-page application, when jwt-bff is on the classpath and there are
  * {@code spring.security.oauth2.client} registrations: a default chain with
  * {@link BffSecurityConfigurer}, and the users' authorized clients (their tokens) in their HTTP
- * sessions. It runs before Boot's OAuth2 client and servlet security, and before the JWT chain.
+ * sessions. It runs before Boot's OAuth2 client, management and servlet security, and before the JWT chain.
  */
 @AutoConfiguration(before = {ServletWebSecurityAutoConfiguration.class, JwtSecurityAutoConfiguration.class},
         afterName = "org.springframework.boot.security.oauth2.client.autoconfigure.OAuth2ClientAutoConfiguration",
-        beforeName = "org.springframework.boot.security.oauth2.client.autoconfigure.servlet.OAuth2ClientWebSecurityAutoConfiguration")
+        beforeName = {
+        "org.springframework.boot.security.oauth2.client.autoconfigure.servlet.OAuth2ClientWebSecurityAutoConfiguration",
+        "org.springframework.boot.security.autoconfigure.actuate.web.servlet.ManagementWebSecurityAutoConfiguration"})
 @ConditionalOnClass({BffSecurityConfigurer.class, HttpSecurity.class})
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @ConditionalOnProperty(prefix = "jwt", name = "enabled", havingValue = "true", matchIfMissing = true)
