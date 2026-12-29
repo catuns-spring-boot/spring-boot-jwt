@@ -382,7 +382,7 @@ server:
         same-site: lax
 jwt:
   bff:
-    public-paths: ["/", "/index.html", "/assets/**"]
+    public-paths: ["/", "/index.html", "/assets/**", "/actuator/health/**"]   # replaces the defaults
   client:
     registrations:
       orders:
@@ -513,7 +513,8 @@ main ones:
 | `jwt.security.api-keys.*` | | `enabled`, `header-name`, `keys[*].name/hash/scopes` |
 | `jwt.client.registrations.<name>.*` | | `type`, `base-url`, `audience`, `scopes`, `expiration`, `registration-id`, `api-key`, `header-name` |
 | `jwt.login.*` | | `enabled`, `path`, `refresh-expiration`, `store`, `jdbc.initialize-schema` |
-| `jwt.bff.*` | | `enabled`, `path`, `public-paths`, `login-success-url`, `login-failure-url`, `post-logout-redirect-uri` |
+| `jwt.bff.public-paths` | `/`, `/index.html`, `/assets/**`, `/static/**`, `/favicon.ico`, health, `/error/**` | |
+| `jwt.bff.*` | | `enabled`, `path`, `login-success-url`, `login-failure-url`, `post-logout-redirect-uri` |
 
 The 1.x properties are flagged as errors in your IDE, with their replacements.
 
