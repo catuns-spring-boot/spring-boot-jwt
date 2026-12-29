@@ -13,7 +13,7 @@ import java.util.List;
  *                              spring.security.oauth2.client registrations.
  * @param path                  Base path: GET path/user and POST path/logout.
  * @param publicPaths           Path patterns the default chain lets through without login, such as
- *                              the application's static files.
+ *                              the application's static files and health probes.
  * @param loginSuccessUrl       Where the browser goes after logging in.
  * @param loginFailureUrl       Where the browser goes when logging in fails.
  * @param postLogoutRedirectUri Where the identity provider sends the browser after logout, absolute
@@ -23,7 +23,8 @@ import java.util.List;
 public record JwtBffProperties(
         @DefaultValue("true") boolean enabled,
         @DefaultValue("/bff") String path,
-        @DefaultValue({"/", "/index.html", "/assets/**", "/static/**", "/favicon.ico", "/error/**"})
+        @DefaultValue({"/", "/index.html", "/assets/**", "/static/**", "/favicon.ico", "/actuator/health/**",
+                "/error/**"})
         List<String> publicPaths,
         @DefaultValue("/") String loginSuccessUrl,
         @DefaultValue("/?login_error") String loginFailureUrl,

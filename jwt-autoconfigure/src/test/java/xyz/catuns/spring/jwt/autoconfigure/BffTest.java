@@ -182,7 +182,9 @@ class BffTest {
     @Test
     void withActuator_theBffChainIsTheOnlyOne() {
         new WebApplicationContextRunner().withUserConfiguration(FullApp.class).withPropertyValues(REGISTRATION)
-                .withPropertyValues("jwt.login.enabled=false")
+                .withPropertyValues("jwt.login.enabled=false", "management.endpoints.web.exposure.include=health,info",
+                        // Without SpringApplication the liveness and readiness states are never set: 503
+                        "management.endpoint.health.probes.enabled=false")
                 .run(context -> {
                     assertThat(context).hasNotFailed().hasBean("healthEndpoint");
                     assertThat(context.getBeansOfType(SecurityFilterChain.class))
@@ -190,6 +192,8 @@ class BffTest {
                     MockMvc mvc = mockMvc(context);
                     mvc.perform(get("/bff/user")).andExpect(status().isUnauthorized())
                             .andExpect(jsonPath("$.error").value("login_required"));
+                    mvc.perform(get("/actuator/health")).andExpect(status().isOk());
+                    mvc.perform(get("/actuator/info")).andExpect(status().isUnauthorized());
                 });
     }
 
