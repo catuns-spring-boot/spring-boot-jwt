@@ -128,6 +128,7 @@ Every request now needs a valid bearer token, except `jwt.security.public-paths`
 - The chain is stateless.
 - CORS rejects cross-origin requests until `jwt.security.cors.allowed-origins` is set.
 - 401 and 403 are problem details.
+- With Actuator, its other endpoints need a token too; the chain replaces Spring Boot's default one for them.
 - Inside your code, the caller is a `JwtAuthenticationToken`:
 
 ```java

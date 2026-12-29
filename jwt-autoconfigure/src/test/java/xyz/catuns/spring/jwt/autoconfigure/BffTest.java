@@ -8,6 +8,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.http.converter.autoconfigure.HttpMessageConvertersAutoConfiguration;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.restclient.autoconfigure.RestClientAutoConfiguration;
@@ -169,6 +170,27 @@ class BffTest {
             assertThat(context.getBean(OAuth2AuthorizedClientRepository.class))
                     .isInstanceOf(HttpSessionOAuth2AuthorizedClientRepository.class);
         });
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @EnableAutoConfiguration
+    @Import(Endpoints.class)
+    static class FullApp {
+    }
+
+    /** The real imports file and ordering, next to Actuator's managementSecurityFilterChain. */
+    @Test
+    void withActuator_theBffChainIsTheOnlyOne() {
+        new WebApplicationContextRunner().withUserConfiguration(FullApp.class).withPropertyValues(REGISTRATION)
+                .withPropertyValues("jwt.login.enabled=false")
+                .run(context -> {
+                    assertThat(context).hasNotFailed().hasBean("healthEndpoint");
+                    assertThat(context.getBeansOfType(SecurityFilterChain.class))
+                            .containsOnlyKeys("jwtBffSecurityFilterChain");
+                    MockMvc mvc = mockMvc(context);
+                    mvc.perform(get("/bff/user")).andExpect(status().isUnauthorized())
+                            .andExpect(jsonPath("$.error").value("login_required"));
+                });
     }
 
     @Test
